@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MSG MASTER TRACKER — POC</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --af: #1e3a6e; --af2: #2a4a85; --gold: #c7a900;
+  --ok: #007a33; --warn: #c67c00; --err: #cc0000;
+  --bg: #ffffff; --bg-alt: #f0f4f9; --bg-hdr: #dce6f0;
+  --border: #9aabbf; --text: #000; --text-mid: #333; --text-lo: #666;
+}
+html, body { width:100%; height:100%; overflow:hidden; background:#fff; }
+body { font-family: Arial, Helvetica, sans-serif; font-size:12px; color:var(--text); display:flex; flex-direction:column; }
+
+/* ── CLASSIFICATION ── */
+.class-bar { background:var(--err); color:#fff; text-align:center; font-weight:bold; font-size:10px; padding:2px; letter-spacing:.06em; }
+
+/* ── HEADER ── */
+.hdr { background:var(--af); color:#fff; padding:5px 10px; display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--gold); }
+.hdr-logo { font-size:20px; }
+.hdr-title { flex:1; }
+.hdr-sys { font-size:13px; font-weight:bold; letter-spacing:.02em; }
+.hdr-sub { font-size:10px; color:#aec6e8; margin-top:1px; }
+.hdr-right { text-align:right; font-family:'Courier New',monospace; }
+.hdr-dtg { font-size:11px; color:#aec6e8; }
+.hdr-class { font-size:10px; color:#ffcc00; font-weight:bold; margin-top:2px; }
+
+/* ── SIGINT ALERT ── */
+.sig-alert { display:none; background:#fff3cd; border:2px solid #cc8800; border-left:6px solid var(--err); padding:5px 10px; }
+.sig-alert.on { display:flex; align-items:center; gap:10px; }
+.sig-alert-txt { font-size:11px; color:#333; flex:1; font-weight:bold; }
+.sig-btn { font-size:10px; padding:2px 8px; background:#e8eef4; border:1px solid #4a6080; cursor:pointer; }
+
+/* ── TABS ── */
+.tabs { background:var(--af2); display:flex; border-bottom:2px solid var(--gold); padding:0 6px; }
+.tab { padding:5px 16px; font-size:11px; font-weight:bold; color:#aec6e8; cursor:pointer; border:1px solid transparent; border-bottom:none; margin-top:3px; }
+.tab:hover { background:var(--af); color:#fff; }
+.tab.active { background:#fff; color:var(--af); border-color:var(--gold); margin-top:2px; padding-bottom:6px; }
+
+/* ── CONTENT ── */
+.content { flex:1; overflow:hidden; }
+.panel { display:none; height:100%; overflow-y:auto; padding:8px 10px; }
+.panel.active { display:block; }
+
+/* ── SECTION HEADERS ── */
+.s-hdr { background:var(--af); color:#fff; font-weight:bold; font-size:11px; padding:3px 8px; margin-bottom:6px; margin-top:10px; }
+.s-hdr:first-child { margin-top:0; }
+.s-sub { background:var(--bg-hdr); color:var(--af); font-weight:bold; font-size:11px; padding:2px 8px; margin-bottom:4px; margin-top:8px; border-left:4px solid var(--af); }
+
+/* ── TABLES ── */
+table { width:100%; border-collapse:collapse; margin-bottom:10px; font-size:11px; }
+th { background:var(--af2); color:#fff; text-align:left; padding:4px 6px; font-size:10px; white-space:nowrap; }
+td { padding:4px 6px; border-bottom:1px solid #d0d8e4; vertical-align:middle; }
+tr.alt td { background:var(--bg-alt); }
+tr:hover td { background:#dce6f4; }
+
+/* ── BADGES ── */
+.badge { display:inline-block; padding:1px 6px; font-size:9px; font-weight:bold; border:1px solid; white-space:nowrap; font-family:'Courier New',monospace; }
+.b-ok   { background:#e6f4ec; color:var(--ok);   border-color:var(--ok); }
+.b-warn { background:#fff8e1; color:var(--warn);  border-color:var(--warn); }
+.b-err  { background:#fde8e8; color:var(--err);   border-color:var(--err); }
+.b-lo   { background:#f0f0f0; color:#666;         border-color:#999; }
+
+/* ── FUEL GAUGE ── */
+.fuel-track { height:10px; background:#e0e0e0; border:1px solid #999; border-radius:2px; overflow:hidden; }
+.fuel-fill  { height:100%; transition:width .4s, background .4s; }
+
+/* ── BUTTONS ── */
+.af-btn { padding:3px 10px; background:#e8eef4; border:1px solid #4a6080; font-size:11px; cursor:pointer; color:var(--af); font-weight:bold; }
+.af-btn:hover { background:#d0dcea; }
+.af-btn:disabled { opacity:.4; cursor:not-allowed; }
+.af-btn-commit { background:var(--af); color:#fff; border-color:#0d2244; }
+.af-btn-commit:hover:not(:disabled) { background:var(--af2); }
+.af-btn-warn { background:var(--warn); color:#fff; border-color:#8a5500; }
+.af-btn-sm { padding:2px 7px; font-size:11px; line-height:1; }
+.af-btn-danger { background:var(--err); color:#fff; border-color:#880000; }
+
+/* ── OVERVIEW CARDS ── */
+.ov-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:10px; }
+.ov-card { border:1px solid var(--border); border-radius:2px; overflow:hidden; }
+.ov-card-hdr { background:var(--af); color:#fff; font-weight:bold; font-size:12px; padding:5px 10px; font-family:'Courier New',monospace; display:flex; justify-content:space-between; align-items:center; }
+.ov-card-body { padding:8px 10px; }
+.ov-row { display:flex; justify-content:space-between; align-items:center; padding:3px 0; border-bottom:1px solid #e0e0e0; }
+.ov-row:last-child { border-bottom:none; }
+.ov-key { font-size:10px; color:var(--text-lo); }
+.ov-val { font-size:11px; font-family:'Courier New',monospace; font-weight:bold; }
+
+/* ── INPUTS ── */
+input[type=number] { width:52px; padding:2px 4px; border:1px solid var(--border); font-size:11px; font-family:'Courier New',monospace; text-align:right; }
+input[type=number]:focus { outline:2px solid var(--af); }
+.qty-edit-input { width:60px; font-family:'Courier New',monospace; font-size:11px; border:2px solid var(--af); padding:1px 3px; text-align:right; }
+.qty-cell { cursor:pointer; border-radius:2px; }
+.qty-cell:hover { background:#dce6f0; }
+
+/* ── LOG ── */
+.log-entry { display:flex; gap:8px; align-items:baseline; padding:4px 8px; border-radius:2px; background:#f8f8f8; border-left:3px solid #ccc; margin-bottom:2px; }
+.log-entry.fuel     { border-left-color:var(--warn); }
+.log-entry.aircraft { border-left-color:var(--af); }
+.log-entry.munition { border-left-color:var(--err); }
+.log-entry.medical  { border-left-color:var(--ok); }
+.log-entry.system   { border-left-color:#999; }
+.log-base { font-family:'Courier New',monospace; font-size:9px; color:var(--af); font-weight:bold; min-width:65px; }
+.log-ts   { font-family:'Courier New',monospace; font-size:9px; color:#999; white-space:nowrap; }
+.log-text { font-size:10px; color:#444; flex:1; }
+.log-val  { font-family:'Courier New',monospace; font-size:10px; font-weight:bold; }
+
+/* ── MODAL ── */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1000; align-items:center; justify-content:center; }
+.modal-overlay.on { display:flex; }
+.modal { background:#fff; border:2px solid var(--af); min-width:340px; max-width:440px; box-shadow:4px 4px 12px rgba(0,0,0,.4); }
+.modal-hdr  { background:var(--af); color:#fff; font-weight:bold; font-size:12px; padding:6px 10px; }
+.modal-body { padding:12px 10px; font-size:11px; line-height:1.6; color:#333; border-bottom:1px solid #ccc; }
+.modal-body strong { color:#000; }
+.modal-acts { padding:8px 10px; display:flex; gap:8px; justify-content:flex-end; background:var(--bg-alt); }
+
+/* ── STATUS BAR ── */
+.statusbar { height:20px; background:#d0d8e4; border-top:1px solid #9aabbf; display:flex; align-items:center; padding:0 10px; gap:14px; font-size:10px; color:#333; font-family:'Courier New',monospace; }
+.sb-ok   { color:var(--ok);   font-weight:bold; }
+.sb-warn { color:var(--warn); font-weight:bold; }
+.sb-err  { color:var(--err);  font-weight:bold; }
+
+/* ── INFO BOX ── */
+.info-box { background:var(--bg-hdr); border:1px solid var(--border); border-left:4px solid var(--af); padding:5px 8px; font-size:11px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+
+<div class="class-bar">TOP SECRET // SI // NOFORN — POC USE ONLY — DO NOT SHOW TO CADETS</div>
+
+<div class="hdr">
+  <div class="hdr-logo">✈</div>
+  <div class="hdr-title">
+    <div class="hdr-sys">MSG MASTER TRACKER — INDOPACOM AOR</div>
+    <div class="hdr-sub">POC DATA ENTRY & GRADING TOOL | OPERATION VALIANT SHIELD | AFROTC WEEK 12 LLAB</div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-dtg" id="navClock">--:--:--Z</div>
+    <div class="hdr-class">TS // SI // NOFORN</div>
+  </div>
+</div>
+
+<div class="sig-alert" id="sigAlert">
+  <strong style="color:var(--err);">⚠ SIGINT:</strong>
+  <div class="sig-alert-txt" id="sigAlertMsg"></div>
+  <button class="sig-btn" onclick="document.getElementById('sigAlert').classList.remove('on')">DISMISS</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="overview"  onclick="switchTab('overview')">OVERVIEW</div>
+  <div class="tab"        data-tab="kadena"    onclick="switchTab('kadena')">KADENA</div>
+  <div class="tab"        data-tab="misawa"    onclick="switchTab('misawa')">MISAWA</div>
+  <div class="tab"        data-tab="andersen"  onclick="switchTab('andersen')">ANDERSEN</div>
+  <div class="tab"        data-tab="log"       onclick="switchTab('log')">TRANSACTION LOG</div>
+</div>
+
+<div class="content">
+
+  <div class="panel active" id="panel-overview">
+    <div class="s-hdr">Fuel &amp; Readiness Overview — All Bases</div>
+    <div class="ov-grid" id="ovGrid"></div>
+    <div class="s-hdr">SIGINT Timeline</div>
+    <div class="info-box">When Cyber decrypts a SIGINT and Intel briefs the bases, update the relevant supply deductions here as each base team submits their COA to PACOM.</div>
+    <table>
+      <thead><tr><th>SIGINT</th><th>Time</th><th>MSG Impact</th><th>Cross-Base Conflict</th></tr></thead>
+      <tbody>
+        <tr><td><strong>SIG-001</strong></td><td>T+05</td><td>Force readiness — surge sorties, deduct fuel for alert posture</td><td>None</td></tr>
+        <tr class="alt"><td><strong>SIG-002</strong></td><td>T+17</td><td>US base threat packages — note shelter status</td><td>None</td></tr>
+        <tr><td><strong>MISSILE</strong></td><td>T+20</td><td>Intel only (no SIG) — Kadena &amp; Misawa disperse / flush aircraft before impact, deduct flush-sortie fuel</td><td>Shares the SIG-002 deadline</td></tr>
+        <tr class="alt"><td><strong>SIG-003</strong></td><td>T+32</td><td>HVT — standoff strike, deduct munitions per COA</td><td>None</td></tr>
+        <tr><td><strong>SIG-004</strong></td><td>T+43</td><td>Taiwan invasion — max readiness, deduct full munitions load-outs per COA</td><td>None</td></tr>
+        <tr class="alt"><td><strong>SIG-005</strong></td><td>T+51</td><td>PLAAF strike on Osan — defensive counter-air fuel and munitions</td><td>⚠ KC-135 at Kadena tanking vs. Andersen support</td></tr>
+      </tbody>
+    </table>
+    <div class="s-hdr">Reset</div>
+    <div style="display:flex; gap:8px; padding:4px 0;">
+      <button class="af-btn" onclick="resetBase('kadena')">RESET KADENA</button>
+      <button class="af-btn" onclick="resetBase('misawa')">RESET MISAWA</button>
+      <button class="af-btn" onclick="resetBase('andersen')">RESET ANDERSEN</button>
+      <button class="af-btn af-btn-danger" onclick="resetAll()">RESET ALL — ENDEX</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-kadena">
+    <div class="s-hdr" style="margin-top:0;">Kadena AB — 18th Wing | POC Entry</div>
+    <div id="kadena-content"></div>
+  </div>
+
+  <div class="panel" id="panel-misawa">
+    <div class="s-hdr" style="margin-top:0;">Misawa AB — 35th Fighter Wing | POC Entry</div>
+    <div id="misawa-content"></div>
+  </div>
+
+  <div class="panel" id="panel-andersen">
+    <div class="s-hdr" style="margin-top:0;">Andersen AFB — 36th Wing | POC Entry</div>
+    <div id="andersen-content"></div>
+  </div>
+
+  <div class="panel" id="panel-log">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div class="s-hdr" style="margin:0; border:none; padding:0; background:none; color:var(--af);">Combined Transaction Log — All Bases</div>
+      <button class="af-btn" onclick="exportLog()">EXPORT LOG</button>
+    </div>
+    <div id="logContent"></div>
+  </div>
+
+</div>
+
+<div class="statusbar">
+  <span>POC MASTER | OPERATION VALIANT SHIELD</span>
+  <span>KADENA: <span id="sb-k" class="sb-ok">—</span></span>
+  <span>MISAWA: <span id="sb-m" class="sb-ok">—</span></span>
+  <span>ANDERSEN: <span id="sb-a" class="sb-ok">—</span></span>
+  <span style="margin-left:auto;">CYBER: <span id="sb-cyber">AWAITING</span> &nbsp;|&nbsp; <span id="sb-clk">--:--:--Z</span></span>
+</div>
+
+<div class="modal-overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-hdr" id="mHdr">Confirm</div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-acts">
+      <button class="af-btn" onclick="closeModal()">CANCEL</button>
+      <button class="af-btn af-btn-commit" id="mOK" onclick="runConfirm()">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MASTER_KEY = 'MSG_MASTER_STATE_LITE_v1';
+const CYBER_KEY  = 'JTF_CYBER_TERMINAL_STATE_LITE_v1';
+
+function makeDefaults() {
+  return {
+    kadena: {
+      fuel:{main:280000,reserve:30000,resUnlocked:false},
+      aircraft:[
+        {id:'f22_90',  label:'F-22A Raptor',          unit:'90th EFS',     total:12,fmc:12,cost:10000,unit2:'sortie'},
+        {id:'f35_356', label:'F-35A Lightning II',    unit:'356th EFS',    total:12,fmc:12,cost:8000, unit2:'sortie'},
+        {id:'f35_4th', label:'F-35A Lightning II',    unit:'4th EFS',      total:12,fmc:12,cost:8000, unit2:'sortie'},
+        {id:'f16_119', label:'F-16C Fighting Falcon', unit:'119th EFS',    total:12,fmc:12,cost:6500, unit2:'sortie'},
+        {id:'kc135',   label:'KC-135R Stratotanker',  unit:'909th ARS',    total:10,fmc:10,cost:15000,unit2:'mission',note:'SHARED — PACOM priority'},
+        {id:'e3',      label:'E-3B/C Sentry AWACS',  unit:'961st AACS',   total:1, fmc:1, cost:18000,unit2:'mission',note:'ONLY AWACS IN THEATER'},
+        {id:'rc135',   label:'RC-135V/W Rivet Joint', unit:'RC-135 Det',   total:2, fmc:2, cost:25000,unit2:'mission'},
+        {id:'mc130',   label:'MC-130J Commando II',   unit:'1st SOS',      total:6, fmc:6, cost:18000,unit2:'mission'},
+        {id:'p8a',     label:'P-8A Poseidon',         unit:'VP-26',        total:4, fmc:4, cost:22000,unit2:'mission'},
+        {id:'hh60w',   label:'HH-60W Jolly Green II', unit:'33rd/31st RQS',total:8, fmc:8, cost:2000, unit2:'flt hr', note:'ONLY CSAR IN THEATER'},
+        {id:'mq9',     label:'MQ-9 Reaper',           unit:'319th ERS',    total:4, fmc:4, cost:2000, unit2:'sortie'},
+      ],
+      munitions:[
+        {id:'aim120d_22',grp:'F-22A Raptor',          label:'AIM-120D AMRAAM',          s:48,  c:48,  pa:6,  u:'rds',   note:'Full load 12=72. SHORT.'},
+        {id:'aim9x_22', grp:'F-22A Raptor',           label:'AIM-9X Sidewinder',        s:18,  c:18,  pa:2,  u:'rds'},
+        {id:'gbu32',    grp:'F-22A Raptor',           label:'GBU-32 JDAM 1,000lb',      s:16,  c:16,  pa:2,  u:'units'},
+        {id:'aim120d_35',grp:'F-35A Lightning II',    label:'AIM-120D AMRAAM',          s:36,  c:36,  pa:4,  u:'rds',   note:'Wing/CC auth to share w/ F-22s'},
+        {id:'gbu31',    grp:'F-35A Lightning II',     label:'GBU-31 JDAM 2,000lb',      s:20,  c:20,  pa:2,  u:'units'},
+        {id:'gbu38_35', grp:'F-35A Lightning II',     label:'GBU-38 JDAM 500lb',        s:24,  c:24,  pa:2,  u:'units'},
+        {id:'aim120c',  grp:'F-16C Fighting Falcon',  label:'AIM-120C AMRAAM',          s:36,  c:36,  pa:4,  u:'rds'},
+        {id:'aim9x_16', grp:'F-16C Fighting Falcon',  label:'AIM-9X Sidewinder',        s:18,  c:18,  pa:2,  u:'rds'},
+        {id:'gbu38_16', grp:'F-16C Fighting Falcon',  label:'GBU-38 JDAM 500lb',        s:20,  c:20,  pa:2,  u:'units'},
+        {id:'m61a2',    grp:'F-16C Fighting Falcon',  label:'M61A2 20mm Cannon Rounds', s:5000,c:5000,pa:511,u:'rds'},
+        {id:'hellfire', grp:'MQ-9 Reaper',            label:'AGM-114 Hellfire',         s:8,   c:8,   pa:4,  u:'rds'},
+        {id:'gbu38_mq', grp:'MQ-9 Reaper',            label:'GBU-38 JDAM 500lb',        s:6,   c:6,   pa:2,  u:'units'},
+        {id:'harpoon',  grp:'P-8A Poseidon',          label:'AGM-84 Harpoon',           s:8,   c:8,   pa:4,  u:'rds'},
+        {id:'mk54',     grp:'P-8A Poseidon',          label:'Mk-54 Torpedo',            s:4,   c:4,   pa:4,  u:'units'},
+        {id:'cm',       grp:'All Aircraft',           label:'Flare/Chaff Bundles',      s:120, c:120,        u:'bundles'},
+      ],
+      medical:[
+        {id:'surg',  grp:'Medical',      label:'Surgical Kits',               s:20, c:20, u:'kits'},
+        {id:'blood', grp:'Medical',      label:'Blood Product (O-neg)',        s:30, c:30, u:'units'},
+        {id:'iv',    grp:'Medical',      label:'IV Bags (1L saline)',          s:60, c:60, u:'bags'},
+        {id:'fdress',grp:'Medical',      label:'Field Dressing/Tourniquet',   s:80, c:80, u:'kits'},
+        {id:'gauze', grp:'Medical',      label:'Hemostatic Gauze Rolls',      s:80, c:80, u:'rolls'},
+        {id:'chest', grp:'Medical',      label:'Chest Seals',                 s:36, c:36, u:'units'},
+        {id:'morph', grp:'Medical',      label:'Morphine Autoinjectors',      s:30, c:30, u:'units'},
+        {id:'litter',grp:'Medical',      label:'MEDEVAC Litters',             s:12, c:12, u:'litters'},
+        {id:'airway',grp:'Medical',      label:'Emergency Airway Kits',       s:10, c:10, u:'kits'},
+        {id:'oxy',   grp:'Medical',      label:'Oxygen Cylinders',            s:8,  c:8,  u:'cylinders'},
+        {id:'burn',  grp:'Medical',      label:'Burn Treatment Kits',         s:10, c:10, u:'kits'},
+        {id:'mre',   grp:'Food & Water', label:'MRE Rations',                 s:300,c:300,u:'meals'},
+        {id:'water', grp:'Food & Water', label:'Potable Water',               s:150,c:150,u:'gal'},
+        {id:'wtabs', grp:'Food & Water', label:'Water Purification Tablets',  s:240,c:240,u:'packs'},
+        {id:'elec',  grp:'Food & Water', label:'Electrolyte Packets',         s:120,c:120,u:'packs'},
+        {id:'jerry', grp:'Food & Water', label:'Water Containers (5-gal)',    s:12, c:12, u:'cans'},
+        {id:'radio', grp:'Comms',        label:'AN/PRC-152 Radios',           s:12, c:12, u:'radios'},
+        {id:'batt',  grp:'Comms',        label:'Radio Battery Packs',         s:24, c:24, u:'packs'},
+        {id:'ccard', grp:'Comms',        label:'Freq/Comms Cards',            s:12, c:12, u:'cards'},
+        {id:'runlog',grp:'Comms',        label:'Runner Log Sheets',           s:20, c:20, u:'sheets'},
+        {id:'badge', grp:'Comms',        label:'Runner ID Badges',            s:4,  c:4,  u:'badges'},
+      ],log:[]
+    },
+    misawa: {
+      fuel:{main:85000,reserve:10000,resUnlocked:false},
+      aircraft:[
+        {id:'f35_13', label:'F-35A Lightning II',    unit:'13th FS', total:4, fmc:4, cost:8000, unit2:'sortie',   note:'Crews working up'},
+        {id:'f16_14', label:'F-16CJ Fighting Falcon',unit:'14th FS', total:12,fmc:12,cost:6500, unit2:'sortie'},
+        {id:'ea18g',  label:'EA-18G Growler',        unit:'VAQ Det', total:5, fmc:5, cost:7000, unit2:'sortie',   note:'ONLY EW JAMMING IN THEATER'},
+        {id:'p8a',    label:'P-8A Poseidon',         unit:'VP Det',  total:4, fmc:4, cost:22000,unit2:'mission'},
+      ],
+      munitions:[
+        {id:'harm_f16',  grp:'F-16CJ Fighting Falcon',label:'AGM-88 HARM',                 s:16,  c:16,  pa:2,  u:'rds',  note:'Full load 12=24. SHORT.'},
+        {id:'aim120_f16',grp:'F-16CJ Fighting Falcon',label:'AIM-120C AMRAAM',             s:20,  c:20,  pa:2,  u:'rds'},
+        {id:'aim9x_f16', grp:'F-16CJ Fighting Falcon',label:'AIM-9X Sidewinder',           s:16,  c:16,  pa:2,  u:'rds'},
+        {id:'cbu97',     grp:'F-16CJ Fighting Falcon',label:'CBU-97 Sensor Fuzed Weapon',  s:8,   c:8,   pa:2,  u:'units'},
+        {id:'m61',       grp:'F-16CJ Fighting Falcon',label:'M61A2 20mm Cannon Rounds',    s:4000,c:4000,pa:511,u:'rds'},
+        {id:'aim120_f35',grp:'F-35A Lightning II',   label:'AIM-120D AMRAAM',             s:12,  c:12,  pa:4,  u:'rds'},
+        {id:'gbu38_f35', grp:'F-35A Lightning II',   label:'GBU-38 JDAM 500lb',           s:6,   c:6,   pa:2,  u:'units'},
+        {id:'aargm',     grp:'F-35A Lightning II',   label:'AGM-88E AARGM',               s:4,   c:4,   pa:1,  u:'rds',  note:'Limited stock'},
+        {id:'harm_ea',   grp:'EA-18G Growler',       label:'AGM-88 HARM',                 s:8,   c:8,   pa:2,  u:'rds',  note:'Wing/CC auth to share w/ F-16CJ pool'},
+        {id:'aim120_ea', grp:'EA-18G Growler',       label:'AIM-120C AMRAAM',             s:8,   c:8,   pa:2,  u:'rds',  note:'Self-defense only'},
+        {id:'harpoon',   grp:'P-8A Poseidon',        label:'AGM-84 Harpoon',              s:8,   c:8,   pa:4,  u:'rds'},
+        {id:'mk54',      grp:'P-8A Poseidon',        label:'Mk-54 Torpedo',               s:6,   c:6,   pa:4,  u:'units'},
+        {id:'cm',        grp:'All Aircraft',         label:'Flare/Chaff Bundles',         s:60,  c:60,         u:'bundles'},
+      ],
+      medical:[
+        {id:'surg',  grp:'Medical',      label:'Surgical Kits',               s:8,  c:8,  u:'kits'},
+        {id:'blood', grp:'Medical',      label:'Blood Product (O-neg)',        s:14, c:14, u:'units'},
+        {id:'iv',    grp:'Medical',      label:'IV Bags (1L saline)',          s:24, c:24, u:'bags'},
+        {id:'fdress',grp:'Medical',      label:'Field Dressing/Tourniquet',   s:36, c:36, u:'kits'},
+        {id:'gauze', grp:'Medical',      label:'Hemostatic Gauze Rolls',      s:30, c:30, u:'rolls'},
+        {id:'chest', grp:'Medical',      label:'Chest Seals',                 s:16, c:16, u:'units'},
+        {id:'morph', grp:'Medical',      label:'Morphine Autoinjectors',      s:15, c:15, u:'units'},
+        {id:'litter',grp:'Medical',      label:'MEDEVAC Litters',             s:6,  c:6,  u:'litters'},
+        {id:'airway',grp:'Medical',      label:'Emergency Airway Kits',       s:4,  c:4,  u:'kits'},
+        {id:'oxy',   grp:'Medical',      label:'Oxygen Cylinders',            s:3,  c:3,  u:'cylinders'},
+        {id:'burn',  grp:'Medical',      label:'Burn Treatment Kits',         s:4,  c:4,  u:'kits'},
+        {id:'mre',   grp:'Food & Water', label:'MRE Rations',                 s:120,c:120,u:'meals'},
+        {id:'water', grp:'Food & Water', label:'Potable Water',               s:80, c:80, u:'gal'},
+        {id:'wtabs', grp:'Food & Water', label:'Water Purification Tablets',  s:160,c:160,u:'packs'},
+        {id:'elec',  grp:'Food & Water', label:'Electrolyte Packets',         s:80, c:80, u:'packs'},
+        {id:'jerry', grp:'Food & Water', label:'Water Containers (5-gal)',    s:6,  c:6,  u:'cans'},
+        {id:'radio', grp:'Comms',        label:'AN/PRC-152 Radios',           s:8,  c:8,  u:'radios'},
+        {id:'batt',  grp:'Comms',        label:'Radio Battery Packs',         s:16, c:16, u:'packs'},
+        {id:'ccard', grp:'Comms',        label:'Freq/Comms Cards',            s:8,  c:8,  u:'cards'},
+        {id:'runlog',grp:'Comms',        label:'Runner Log Sheets',           s:20, c:20, u:'sheets'},
+        {id:'badge', grp:'Comms',        label:'Runner ID Badges',            s:4,  c:4,  u:'badges'},
+      ],log:[]
+    },
+    andersen: {
+      fuel:{main:120000,reserve:15000,resUnlocked:false},
+      aircraft:[
+        {id:'b52',   label:'B-52H Stratofortress',unit:'BTF Rotational',total:6,fmc:6,cost:80000,unit2:'mission',note:'REQUIRES Kadena KC-135 support'},
+        {id:'rq4',   label:'RQ-4B Global Hawk',   unit:'4th RS',       total:2,fmc:2,cost:20000,unit2:'mission'},
+        {id:'mh60s', label:'MH-60S Knighthawk',   unit:'HSC-25',       total:8,fmc:8,cost:1800, unit2:'flight hr'},
+        {id:'mq4c',  label:'MQ-4C Triton',        unit:'VUP-19 Det',   total:2,fmc:2,cost:18000,unit2:'mission'},
+      ],
+      munitions:[
+        {id:'jassm',  grp:'B-52H Stratofortress',label:'AGM-158A JASSM (Long-range Cruise)', s:18,  c:18,  pa:12, u:'rds',  note:'SEVERELY LIMITED — Wing/CC per missile'},
+        {id:'lrasm',  grp:'B-52H Stratofortress',label:'AGM-158C LRASM (Anti-ship)',         s:6,   c:6,   pa:6,  u:'rds',  note:'Carrier hunt missions'},
+        {id:'gbu31',  grp:'B-52H Stratofortress',label:'GBU-31 JDAM 2,000lb',               s:24,  c:24,  pa:8,  u:'units'},
+        {id:'gbu38',  grp:'B-52H Stratofortress',label:'GBU-38 JDAM 500lb',                 s:30,  c:30,  pa:12, u:'units'},
+        {id:'harpoon',grp:'B-52H Stratofortress',label:'AGM-84 Harpoon',                    s:12,  c:12,  pa:4,  u:'rds'},
+        {id:'mk82',   grp:'B-52H Stratofortress',label:'Mk-82 500lb Unguided Bomb',         s:48,  c:48,  pa:51, u:'units'},
+        {id:'alcm',   grp:'B-52H Stratofortress',label:'AGM-86 ALCM (Air-launched Cruise)', s:8,   c:8,   pa:6,  u:'rds',  note:'Conventional variant only'},
+        {id:'m60d',   grp:'MH-60S Knighthawk',   label:'M60D Door Gun (7.62mm)',            s:4,   c:4,          u:'guns', note:'Defensive only'},
+        {id:'ammo762',grp:'MH-60S Knighthawk',   label:'7.62mm Ammunition',                 s:4000,c:4000,       u:'rds'},
+        {id:'cm',     grp:'All Aircraft',        label:'Flare/Chaff Bundles',               s:80,  c:80,         u:'bundles'},
+      ],
+      medical:[
+        {id:'surg',  grp:'Medical',      label:'Surgical Kits',               s:14, c:14, u:'kits'},
+        {id:'blood', grp:'Medical',      label:'Blood Product (O-neg)',        s:22, c:22, u:'units'},
+        {id:'iv',    grp:'Medical',      label:'IV Bags (1L saline)',          s:40, c:40, u:'bags'},
+        {id:'fdress',grp:'Medical',      label:'Field Dressing/Tourniquet',   s:60, c:60, u:'kits'},
+        {id:'gauze', grp:'Medical',      label:'Hemostatic Gauze Rolls',      s:50, c:50, u:'rolls'},
+        {id:'chest', grp:'Medical',      label:'Chest Seals',                 s:24, c:24, u:'units'},
+        {id:'morph', grp:'Medical',      label:'Morphine Autoinjectors',      s:20, c:20, u:'units'},
+        {id:'litter',grp:'Medical',      label:'MEDEVAC Litters',             s:8,  c:8,  u:'litters'},
+        {id:'airway',grp:'Medical',      label:'Emergency Airway Kits',       s:6,  c:6,  u:'kits'},
+        {id:'oxy',   grp:'Medical',      label:'Oxygen Cylinders',            s:5,  c:5,  u:'cylinders'},
+        {id:'burn',  grp:'Medical',      label:'Burn Treatment Kits',         s:7,  c:7,  u:'kits'},
+        {id:'mre',   grp:'Food & Water', label:'MRE Rations',                 s:200,c:200,u:'meals'},
+        {id:'water', grp:'Food & Water', label:'Potable Water',               s:120,c:120,u:'gal'},
+        {id:'wtabs', grp:'Food & Water', label:'Water Purification Tablets',  s:200,c:200,u:'packs'},
+        {id:'elec',  grp:'Food & Water', label:'Electrolyte Packets',         s:100,c:100,u:'packs'},
+        {id:'jerry', grp:'Food & Water', label:'Water Containers (5-gal)',    s:8,  c:8,  u:'cans'},
+        {id:'radio', grp:'Comms',        label:'AN/PRC-152 Radios',           s:10, c:10, u:'radios'},
+        {id:'batt',  grp:'Comms',        label:'Radio Battery Packs',         s:20, c:20, u:'packs'},
+        {id:'ccard', grp:'Comms',        label:'Freq/Comms Cards',            s:10, c:10, u:'cards'},
+        {id:'runlog',grp:'Comms',        label:'Runner Log Sheets',           s:20, c:20, u:'sheets'},
+        {id:'badge', grp:'Comms',        label:'Runner ID Badges',            s:4,  c:4,  u:'badges'},
+      ],log:[]
+    }
+  };
+}
+
+const BASE_INFO = {
+  kadena:   {label:'KADENA AB',    wing:'18 WG', mainStart:280000, resStart:30000},
+  misawa:   {label:'MISAWA AB',    wing:'35 FW', mainStart:85000,  resStart:10000},
+  andersen: {label:'ANDERSEN AFB', wing:'36 WG', mainStart:120000, resStart:15000},
+};
+
+var S = null;
+function loadState()  { try { var r=localStorage.getItem(MASTER_KEY); S=r?JSON.parse(r):makeDefaults(); } catch(e){S=makeDefaults();} }
+function saveState()  { try { localStorage.setItem(MASTER_KEY,JSON.stringify(S)); } catch(e){} }
+
+function addLog(bid,type,text,val) {
+  var n=new Date(); var z=function(x){return String(x).padStart(2,'0');};
+  var ts=z(n.getUTCDate())+z(n.getUTCMonth()+1)+z(n.getUTCFullYear()%100)+'/'+z(n.getUTCHours())+z(n.getUTCMinutes())+z(n.getUTCSeconds())+'Z';
+  S[bid].log.unshift({type:type,text:text,val:val||'',ts:ts});
+  if(S[bid].log.length>300) S[bid].log.pop();
+  saveState();
+}
+
+function fuelPct(bid)   { var b=BASE_INFO[bid]; return Math.max(0,S[bid].fuel.main/b.mainStart*100); }
+function fuelColor(pct) { return pct>60?'var(--ok)':pct>30?'var(--warn)':'var(--err)'; }
+function badgeClass(pct){ return pct>60?'b-ok':pct>30?'b-warn':'b-err'; }
+function fmcStr(bid)    { var t=0,f=0; (S[bid].aircraft||[]).forEach(function(a){t+=a.total;f+=a.fmc;}); return f+'/'+t; }
+function getStep(s)     { return s>=1000?100:s>=100?10:s>=10?5:1; }
+
+/* ── OVERVIEW ── */
+function renderOverview() {
+  var html='';
+  ['kadena','misawa','andersen'].forEach(function(bid) {
+    var b=BASE_INFO[bid]; var f=S[bid].fuel;
+    var mp=fuelPct(bid); var bc=badgeClass(mp); var fc=fuelColor(mp);
+    html+='<div class="ov-card">' +
+      '<div class="ov-card-hdr">'+b.label+'<span style="font-size:10px;color:#aec6e8;margin-left:auto;">'+b.wing+'</span></div>' +
+      '<div class="ov-card-body">' +
+        '<div class="ov-row"><span class="ov-key">Fuel Main</span><span class="ov-val" style="color:'+fc+';">'+f.main.toLocaleString()+' lbs</span></div>' +
+        '<div style="height:8px;margin:3px 0 5px;"><div class="fuel-track"><div class="fuel-fill" style="width:'+mp.toFixed(0)+'%;background:'+fc+';"></div></div></div>' +
+        '<div class="ov-row"><span class="ov-key">%</span><span class="ov-val"><span class="badge '+bc+'">'+mp.toFixed(0)+'%</span></span></div>' +
+        '<div class="ov-row"><span class="ov-key">Reserve</span><span class="ov-val" style="color:'+(f.resUnlocked?'var(--warn)':'#666')+';">'+f.reserve.toLocaleString()+' lbs'+(f.resUnlocked?' [UNLOCKED]':'')+'</span></div>' +
+        '<div class="ov-row"><span class="ov-key">Aircraft FMC</span><span class="ov-val">'+fmcStr(bid)+'</span></div>' +
+        '<div class="ov-row"><span class="ov-key">Log Entries</span><span class="ov-val">'+S[bid].log.length+'</span></div>' +
+        '<button class="af-btn af-btn-sm" style="margin-top:6px;" data-action="opentab" data-tab="'+bid+'">OPEN '+bid.toUpperCase()+' \u2192</button>' +
+      '</div></div>';
+  });
+  document.getElementById('ovGrid').innerHTML=html;
+  updateStatusBar();
+}
+
+/* ── BASE CONTENT ── */
+function renderBase(bid) {
+  var b=BASE_INFO[bid]; var f=S[bid].fuel;
+  var mp=Math.max(0,f.main/b.mainStart*100); var rp=Math.max(0,f.reserve/b.resStart*100);
+
+  // Fuel section
+  var fc=fuelColor(mp);
+  var html='<div class="s-sub">JP-8 Fuel Status</div>' +
+    '<table><thead><tr><th>Source</th><th>Starting</th><th>Current (lbs)</th><th>%</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+    '<tr><td><strong>Main Reserve</strong></td><td>'+b.mainStart.toLocaleString()+'</td>' +
+      '<td id="fuel-main-'+bid+'" style="font-family:Courier New,monospace;font-weight:bold;font-size:13px;color:'+fc+';">'+f.main.toLocaleString()+'</td>' +
+      '<td>'+mp.toFixed(0)+'%</td><td><span class="badge '+badgeClass(mp)+'">'+mp.toFixed(0)+'%</span></td>' +
+      '<td><button class="af-btn af-btn-sm'+(f.resUnlocked?' af-btn-warn':'')+'" data-action="toggleres" data-bid="'+bid+'">'+(f.resUnlocked?'LOCK RESERVE':'UNLOCK RESERVE')+'</button></td></tr>' +
+    '<tr class="alt"><td><strong>Emergency Reserve</strong></td><td>'+b.resStart.toLocaleString()+'</td>' +
+      '<td style="font-family:Courier New,monospace;font-weight:bold;font-size:13px;color:'+(f.resUnlocked?'var(--warn)':'#666')+';">'+f.reserve.toLocaleString()+'</td>' +
+      '<td>'+rp.toFixed(0)+'%</td><td>'+(f.resUnlocked?'<span class="badge b-warn">UNLOCKED</span>':'<span class="badge b-lo">LOCKED</span>')+'</td><td></td></tr>' +
+    '</tbody></table>' +
+    '<div class="fuel-track" style="height:12px;margin-bottom:10px;"><div class="fuel-fill" style="width:'+mp.toFixed(0)+'%;background:'+fc+';"></div></div>' +
+
+    // Sortie builder
+    '<div class="s-sub">Sortie Fuel Commitment — Enter sorties per cadet COA</div>' +
+    '<table><thead><tr><th>Aircraft</th><th>Unit</th><th>Cost</th><th>FMC</th><th>Qty</th><th>Total Cost</th><th>Action</th><th>Notes</th></tr></thead><tbody>';
+
+  S[bid].aircraft.forEach(function(ac,i) {
+    var afc=ac.fmc===ac.total?'var(--ok)':ac.fmc===0?'var(--err)':'var(--warn)';
+    var cls=i%2===1?'alt':'';
+    html+='<tr class="'+cls+'"><td><strong>'+ac.label+'</strong></td><td>'+ac.unit+'</td>' +
+      '<td style="font-family:Courier New,monospace;">'+ac.cost.toLocaleString()+' lbs/'+ac.unit2+'</td>' +
+      '<td style="text-align:center;font-family:Courier New,monospace;color:'+afc+';font-weight:bold;">'+ac.fmc+'/'+ac.total+'</td>' +
+      '<td><input type="number" id="qty-'+bid+'-'+ac.id+'" value="1" min="1" max="'+ac.total+'" style="width:45px;" ' +
+          'data-action="updatecost" data-bid="'+bid+'" data-ac="'+ac.id+'"></td>' +
+      '<td id="sc-'+bid+'-'+ac.id+'" style="font-family:Courier New,monospace;">'+ac.cost.toLocaleString()+' lbs</td>' +
+      '<td><button class="af-btn af-btn-commit af-btn-sm" data-action="commitsortie" data-bid="'+bid+'" data-ac="'+ac.id+'">COMMIT</button></td>' +
+      '<td style="font-size:10px;color:'+(ac.note&&ac.note.includes('ONLY')?'var(--err)':'var(--warn)')+';">'+(ac.note||'')+'</td></tr>';
+  });
+  html+='</tbody></table>';
+
+  // Aircraft FMC
+  html+='<div class="s-sub">Aircraft FMC — Adjust as status changes</div>' +
+    '<table><thead><tr><th>Aircraft</th><th>Unit</th><th>Total</th><th>FMC</th><th>PMC/NMC</th><th>MC Rate</th><th>Adjust</th><th>Notes</th></tr></thead><tbody>';
+  S[bid].aircraft.forEach(function(ac,i) {
+    var nmc=ac.total-ac.fmc; var rate=Math.round(ac.fmc/ac.total*100);
+    var bc2=ac.fmc===ac.total?'b-ok':ac.fmc===0?'b-err':'b-warn';
+    var lbl=ac.fmc===ac.total?'FMC':ac.fmc===0?'NMC':'PMC';
+    var afc=ac.fmc===ac.total?'var(--ok)':ac.fmc===0?'var(--err)':'var(--warn)';
+    html+='<tr class="'+(i%2?'alt':'')+'"><td><strong>'+ac.label+'</strong></td><td>'+ac.unit+'</td>' +
+      '<td style="text-align:center;">'+ac.total+'</td>' +
+      '<td style="text-align:center;font-family:Courier New,monospace;font-weight:bold;color:'+afc+';" id="fmc-'+bid+'-'+ac.id+'">'+ac.fmc+'</td>' +
+      '<td style="text-align:center;">'+nmc+'</td>' +
+      '<td style="text-align:center;">'+rate+'%</td>' +
+      '<td><button class="af-btn af-btn-sm" data-action="adjfmc" data-bid="'+bid+'" data-ac="'+ac.id+'" data-delta="-1">\u22121</button> ' +
+          '<span class="badge '+bc2+'" style="margin:0 4px;">'+lbl+'</span> ' +
+          '<button class="af-btn af-btn-sm" data-action="adjfmc" data-bid="'+bid+'" data-ac="'+ac.id+'" data-delta="1">+1</button></td>' +
+      '<td style="font-size:10px;color:'+(ac.note?'var(--warn)':'#999')+';">'+(ac.note||'')+'</td></tr>';
+  });
+  html+='</tbody></table>';
+
+  // Supply tables
+  html+=buildSupplyTable(S[bid].munitions,'Munitions Inventory',bid,'munition');
+  html+=buildSupplyTable(S[bid].medical,'Medical / Supply / Communications',bid,'medical');
+
+  document.getElementById(bid+'-content').innerHTML=html;
+}
+
+function buildSupplyTable(items,title,bid,logType) {
+  var groups={},order=[];
+  items.forEach(function(i){if(!groups[i.grp]){groups[i.grp]=[];order.push(i.grp);}groups[i.grp].push(i);});
+  var html='<div class="s-sub">'+title+'</div>';
+  order.forEach(function(g) {
+    html+='<table style="margin-bottom:6px;"><thead><tr><th>'+g+'</th>' +
+      '<th style="width:50px;">Per AC</th><th style="width:70px;">Starting</th>' +
+      '<th style="width:80px;">Current</th><th style="width:40px;">Unit</th>' +
+      '<th style="width:130px;">Remaining</th><th style="width:140px;">Adjust</th><th>Notes</th>' +
+      '</tr></thead><tbody>';
+    groups[g].forEach(function(item,i) {
+      var pct=item.c/item.s; var bc=pct>0.5?'var(--ok)':pct>0.3?'var(--warn)':'var(--err)';
+      var step=getStep(item.s);
+      html+='<tr class="'+(i%2?'alt':'')+'"><td>'+item.label+'</td>' +
+        '<td style="text-align:center;">'+(item.pa||'\u2014')+'</td>' +
+        '<td style="text-align:right;font-family:Courier New,monospace;">'+item.s.toLocaleString()+'</td>' +
+        '<td id="sval-'+bid+'-'+item.id+'" style="text-align:right;font-family:Courier New,monospace;font-weight:bold;color:'+bc+';cursor:pointer;border-radius:2px;" ' +
+            'title="Click to enter exact value" data-action="editsupply" data-bid="'+bid+'" data-id="'+item.id+'" data-type="'+logType+'">'+item.c.toLocaleString()+'</td>' +
+        '<td>'+item.u+'</td>' +
+        '<td><div class="fuel-track" style="display:inline-block;width:70px;height:8px;vertical-align:middle;"><div class="fuel-fill" style="width:'+(pct*100).toFixed(0)+'%;background:'+bc+'"></div></div> <span style="font-size:9px;color:#666;">'+(pct*100).toFixed(0)+'%</span></td>' +
+        '<td><button class="af-btn af-btn-sm" data-action="adjsupply" data-bid="'+bid+'" data-id="'+item.id+'" data-delta="-'+step+'" data-type="'+logType+'">\u2212'+step+'</button> ' +
+            '<button class="af-btn af-btn-sm" data-action="adjsupply" data-bid="'+bid+'" data-id="'+item.id+'" data-delta="'+step+'" data-type="'+logType+'">+'+step+'</button></td>' +
+        '<td style="font-size:10px;color:var(--warn);">'+(item.note||'')+'</td></tr>';
+    });
+    html+='</tbody></table>';
+  });
+  return html;
+}
+
+/* ── ACTIONS ── */
+function updateSortieCost(bid,acId) {
+  var ac=S[bid].aircraft.find(function(a){return a.id===acId;}); if(!ac) return;
+  var qty=parseInt(document.getElementById('qty-'+bid+'-'+acId).value)||1;
+  var el=document.getElementById('sc-'+bid+'-'+acId);
+  if(el) el.textContent=(ac.cost*qty).toLocaleString()+' lbs';
+}
+
+var _cfn=null;
+function openModal(title,body,onConfirm) {
+  document.getElementById('mHdr').textContent=title;
+  document.getElementById('mBody').innerHTML=body;
+  document.getElementById('mOK').style.display=onConfirm?'':'none';
+  _cfn=onConfirm; document.getElementById('overlay').classList.add('on');
+}
+function closeModal(){document.getElementById('overlay').classList.remove('on');_cfn=null;}
+function runConfirm(){if(_cfn)_cfn();closeModal();}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+
+function commitSortie(bid,acId) {
+  var ac=S[bid].aircraft.find(function(a){return a.id===acId;}); if(!ac) return;
+  var qty=parseInt(document.getElementById('qty-'+bid+'-'+acId).value)||1;
+  var cost=ac.cost*qty; var f=S[bid].fuel;
+  var avail=f.main+(f.resUnlocked?f.reserve:0);
+  if(cost>avail){
+    openModal('INSUFFICIENT FUEL \u2014 '+BASE_INFO[bid].label,
+      '<span style="color:var(--err);font-weight:bold;">Commitment exceeds available fuel.</span><br><br>Required: <strong>'+cost.toLocaleString()+' lbs</strong><br>Available: <strong>'+avail.toLocaleString()+' lbs</strong>'+(f.resUnlocked?'':' (reserve locked)'),null);
+    return;
+  }
+  var fromMain=Math.min(cost,f.main); var fromRes=cost-fromMain;
+  openModal('Confirm Fuel Commitment \u2014 '+BASE_INFO[bid].label,
+    'Aircraft: <strong>'+ac.label+' ('+ac.unit+')</strong><br>Quantity: <strong>'+qty+' '+ac.unit2+(qty>1?'s':'')+'</strong><br>Fuel cost: <strong>'+cost.toLocaleString()+' lbs</strong><br>'+(fromRes>0?'Source: <strong style="color:var(--warn)">MAIN + RESERVE</strong><br>':'')+
+    'Remaining after commit: <strong>'+(avail-cost).toLocaleString()+' lbs</strong>',
+    function(){
+      f.main=Math.max(0,f.main-fromMain); f.reserve=Math.max(0,f.reserve-fromRes);
+      addLog(bid,'fuel',qty+'x '+ac.label+' ('+ac.unit+')','\u2212'+cost.toLocaleString()+' lbs');
+      renderBase(bid); renderOverview();
+    });
+}
+
+function toggleReserve(bid) {
+  S[bid].fuel.resUnlocked=!S[bid].fuel.resUnlocked;
+  addLog(bid,'system','Emergency reserve '+(S[bid].fuel.resUnlocked?'UNLOCKED (Wing/CC auth)':'LOCKED'),'');
+  renderBase(bid);
+}
+
+function adjFMC(bid,acId,delta) {
+  var ac=S[bid].aircraft.find(function(a){return a.id===acId;}); if(!ac) return;
+  var old=ac.fmc; ac.fmc=Math.max(0,Math.min(ac.total,ac.fmc+delta));
+  if(ac.fmc!==old){ addLog(bid,'aircraft',ac.label+' ('+ac.unit+') FMC',old+' \u2192 '+ac.fmc); renderBase(bid); renderOverview(); }
+}
+
+function adjSupply(bid,itemId,delta,logType) {
+  var arr=logType==='munition'?S[bid].munitions:S[bid].medical;
+  var item=arr.find(function(i){return i.id===itemId;}); if(!item) return;
+  var old=item.c; item.c=Math.max(0,Math.min(item.s,item.c+delta));
+  if(item.c!==old){
+    addLog(bid,logType,item.label,old.toLocaleString()+' \u2192 '+item.c.toLocaleString()+' '+item.u);
+    // Update cell
+    var el=document.getElementById('sval-'+bid+'-'+itemId);
+    if(el){var pct=item.c/item.s;var bc=pct>0.5?'var(--ok)':pct>0.3?'var(--warn)':'var(--err)';el.textContent=item.c.toLocaleString();el.style.color=bc;}
+    renderOverview();
+  }
+}
+
+function editSupply(bid,itemId,logType) {
+  var arr=logType==='munition'?S[bid].munitions:S[bid].medical;
+  var item=arr.find(function(i){return i.id===itemId;}); if(!item) return;
+  var el=document.getElementById('sval-'+bid+'-'+itemId); if(!el) return;
+  var inp=document.createElement('input');
+  inp.type='number'; inp.className='qty-edit-input'; inp.value=item.c; inp.min=0; inp.max=item.s;
+  el.replaceWith(inp); inp.focus(); inp.select();
+  function done(){
+    var v=Math.max(0,Math.min(item.s,parseInt(inp.value)||0)); var old=item.c; item.c=v;
+    if(v!==old){ addLog(bid,logType,item.label+' manually set',old+' \u2192 '+v+' '+item.u); saveState(); }
+    renderBase(bid); renderOverview();
+  }
+  inp.addEventListener('blur',done);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key==='Escape')inp.blur();});
+}
+
+/* ── RESET ── */
+function resetBase(bid) {
+  if(!confirm('Reset '+BASE_INFO[bid].label+' to starting quantities?')) return;
+  var fresh=makeDefaults(); S[bid]=fresh[bid];
+  addLog(bid,'system','BASE RESET — all quantities restored','');
+  if(activeTab===bid) renderBase(bid);
+  renderOverview();
+}
+function resetAll() {
+  if(!confirm('RESET ALL THREE BASES? Cannot be undone.')) return;
+  S=makeDefaults(); saveState();
+  ['kadena','misawa','andersen'].forEach(function(b){addLog(b,'system','FULL EXERCISE RESET','');});
+  renderOverview();
+  if(['kadena','misawa','andersen'].indexOf(activeTab)!==-1) renderBase(activeTab);
+}
+
+/* ── LOG ── */
+function renderLog() {
+  var all=[];
+  ['kadena','misawa','andersen'].forEach(function(bid){
+    (S[bid].log||[]).forEach(function(e){all.push({base:BASE_INFO[bid].label.split(' ')[0],type:e.type,text:e.text,val:e.val,ts:e.ts});});
+  });
+  all.sort(function(a,b){return b.ts>a.ts?1:-1;});
+  var el=document.getElementById('logContent');
+  if(!all.length){el.innerHTML='<div style="color:#666;padding:12px;">No transactions recorded.</div>';return;}
+  el.innerHTML=all.slice(0,300).map(function(e){
+    return '<div class="log-entry '+e.type+'"><div class="log-base">'+e.base+'</div><div class="log-ts">'+e.ts+'</div><div class="log-text">'+e.text+'</div>'+(e.val?'<div class="log-val">'+e.val+'</div>':'')+'</div>';
+  }).join('');
+}
+
+function exportLog() {
+  var lines=['MSG MASTER TRACKER \u2014 TRANSACTION LOG','Exported: '+new Date().toUTCString(),''];
+  ['kadena','misawa','andersen'].forEach(function(bid){
+    (S[bid].log||[]).forEach(function(e){lines.push('['+e.ts+'] ['+BASE_INFO[bid].label+'] ['+e.type.toUpperCase()+'] '+e.text+(e.val?' | '+e.val:''));});
+  });
+  var b=new Blob([lines.join('\n')],{type:'text/plain'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='msg_log_'+Date.now()+'.txt';a.click();
+}
+
+/* ── STATUS BAR ── */
+function updateStatusBar() {
+  [['kadena','sb-k'],['misawa','sb-m'],['andersen','sb-a']].forEach(function(pair) {
+    var bid=pair[0],elid=pair[1]; var el=document.getElementById(elid); if(!el) return;
+    var mp=fuelPct(bid);
+    el.textContent=Math.round(mp)+'% | FMC '+fmcStr(bid);
+    el.className=mp>60?'sb-ok':mp>30?'sb-warn':'sb-err';
+  });
+}
+
+/* ── SIGINT ── */
+var _sigsShown=[];
+function checkSigint() {
+  var cyber=null; try{cyber=JSON.parse(localStorage.getItem(CYBER_KEY)||'{}');}catch(e){}
+  var conn=cyber&&Object.keys(cyber).length>0;
+  document.getElementById('sb-cyber').textContent=conn?'CONNECTED':'AWAITING';
+  document.getElementById('sb-cyber').style.color=conn?'var(--ok)':'#999';
+  if(!cyber) return;
+  var keys=['sig001ReleaseTime','sig002ReleaseTime','sig003ReleaseTime','sig004ReleaseTime','sig005ReleaseTime'];
+  keys.forEach(function(k,i){
+    if(!cyber[k]||_sigsShown.indexOf(i+1)!==-1||Date.now()<cyber[k]) return;
+    _sigsShown.push(i+1);
+    document.getElementById('sigAlertMsg').textContent='SIG-00'+(i+1)+' decrypted \u2014 update supply deductions for all affected COAs';
+    document.getElementById('sigAlert').classList.add('on');
+  });
+}
+
+/* ── DELEGATED EVENTS — zero inline onclick ── */
+document.addEventListener('click',function(e) {
+  var el=e.target.closest('[data-action]'); if(!el) return;
+  var action=el.dataset.action, bid=el.dataset.bid;
+  if(action==='opentab')      switchTab(el.dataset.tab);
+  if(action==='toggleres')    toggleReserve(bid);
+  if(action==='commitsortie') commitSortie(bid,el.dataset.ac);
+  if(action==='adjfmc')       adjFMC(bid,el.dataset.ac,parseInt(el.dataset.delta));
+  if(action==='adjsupply')    adjSupply(bid,el.dataset.id,parseInt(el.dataset.delta),el.dataset.type);
+  if(action==='editsupply')   editSupply(bid,el.dataset.id,el.dataset.type);
+});
+document.addEventListener('input',function(e) {
+  var el=e.target.closest('[data-action="updatecost"]'); if(!el) return;
+  updateSortieCost(el.dataset.bid,el.dataset.ac);
+});
+
+/* ── TABS ── */
+var activeTab='overview';
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('panel-'+tab).classList.add('active');
+  document.querySelector('[data-tab="'+tab+'"]').classList.add('active');
+  activeTab=tab;
+  if(tab==='kadena'||tab==='misawa'||tab==='andersen') renderBase(tab);
+  if(tab==='log') renderLog();
+  if(tab==='overview') renderOverview();
+}
+
+/* ── CLOCK ── */
+function updateClock(){
+  var n=new Date();var z=function(x){return String(x).padStart(2,'0');};
+  var t=z(n.getUTCDate())+z(n.getUTCMonth()+1)+z(n.getUTCFullYear()%100)+'/'+z(n.getUTCHours())+z(n.getUTCMinutes())+z(n.getUTCSeconds())+'Z';
+  document.getElementById('navClock').textContent=t;
+  document.getElementById('sb-clk').textContent=t;
+}
+
+/* ── INIT ── */
+window.addEventListener('load',function(){
+  loadState(); renderOverview(); updateClock();
+  setInterval(function(){
+    updateClock(); checkSigint(); updateStatusBar();
+    if(activeTab==='overview') renderOverview();
+  },2000);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Terminal</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            background: #000;
+            color: #39ff14;
+            font-family: "Courier New", Courier, monospace;
+            overflow: hidden;
+
+            text-shadow:
+                0 0 4px rgba(57, 255, 20, 0.7),
+                0 0 8px rgba(57, 255, 20, 0.25);
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1000;
+
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0) 0px,
+                    rgba(0, 0, 0, 0) 2px,
+                    rgba(57, 255, 20, 0.025) 3px,
+                    rgba(0, 0, 0, 0.08) 4px
+                );
+        }
+
+        .terminal {
+            width: 100%;
+            height: 100vh;
+
+            background:
+                radial-gradient(
+                    circle at center,
+                    #031003 0%,
+                    #010501 45%,
+                    #000 100%
+                );
+
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-header {
+            height: 42px;
+            min-height: 42px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 0 15px;
+
+            background: #050505;
+
+            border-bottom: 1px solid #126b0b;
+
+            color: #39ff14;
+
+            font-size: 13px;
+            font-weight: bold;
+
+            letter-spacing: 1px;
+        }
+
+        .terminal-buttons {
+            display: flex;
+            gap: 7px;
+            margin-right: 15px;
+        }
+
+        .terminal-buttons span {
+            width: 10px;
+            height: 10px;
+
+            border: 1px solid #39ff14;
+            border-radius: 50%;
+        }
+
+        .terminal-title {
+            flex: 1;
+        }
+
+        .terminal-status {
+            font-size: 10px;
+            color: #39ff14;
+        }
+
+        /* Per-intercept countdown to the COA deadline */
+        .sig-timer {
+            margin-right: 18px;
+            padding: 3px 9px;
+            border: 1px solid #126b0b;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .sig-timer:empty {
+            display: none;
+        }
+
+        .sig-timer.warn {
+            color: #ffb000;
+            border-color: #ffb000;
+            text-shadow: 0 0 6px rgba(255, 176, 0, 0.6);
+        }
+
+        .sig-timer.crit {
+            color: #ff3b30;
+            border-color: #ff3b30;
+            text-shadow: 0 0 6px rgba(255, 59, 48, 0.7);
+            animation: sigBlink 1s step-end infinite;
+        }
+
+        .sig-timer.closed {
+            color: #ff3b30;
+            border-color: #ff3b30;
+            text-shadow: none;
+        }
+
+        @keyframes sigBlink {
+            50% { opacity: 0.35; }
+        }
+
+        .terminal-body {
+            flex: 1;
+
+            padding: 22px 28px;
+
+            overflow-y: auto;
+
+            font-size: 15px;
+
+            line-height: 1.55;
+        }
+
+        .line {
+            margin-bottom: 4px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .prompt {
+            color: #39ff14;
+            font-weight: bold;
+        }
+
+        .command {
+            color: #39ff14;
+        }
+
+        .output {
+            color: #39ff14;
+            margin-left: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .success {
+            color: #39ff14;
+        }
+
+        .warning {
+            color: #39ff14;
+        }
+
+        .dim {
+            color: #39ff14;
+        }
+
+        .alert {
+            color: #39ff14;
+            font-weight: bold;
+
+            text-shadow:
+                0 0 5px #39ff14,
+                0 0 12px rgba(57, 255, 20, 0.5);
+        }
+
+        .pla-intrude {
+            color: #ff3b30;
+            font-weight: bold;
+            text-shadow:
+                0 0 6px rgba(255, 59, 48, 0.8),
+                0 0 14px rgba(255, 59, 48, 0.4);
+        }
+
+        .input-line {
+            display: flex;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .input-line span {
+            white-space: nowrap;
+        }
+
+        #commandInput {
+            flex: 1;
+
+            min-width: 0;
+
+            background: transparent;
+
+            border: none;
+            outline: none;
+
+            color: #39ff14;
+
+            font-family:
+                "Courier New",
+                Courier,
+                monospace;
+
+            font-size: 15px;
+
+            margin-left: 7px;
+
+            caret-color: #39ff14;
+
+            text-shadow:
+                0 0 4px rgba(57, 255, 20, 0.8);
+        }
+
+        #commandInput:disabled {
+            opacity: 0.35;
+        }
+
+        #commandInput::selection {
+            background: #39ff14;
+            color: #000;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #126b0b;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #39ff14;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="terminal">
+
+    <div class="terminal-header">
+
+        <div class="terminal-buttons">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <div class="terminal-title">
+            JOINT TASK FORCE // SIGINT SERVER
+        </div>
+
+        <div class="sig-timer" id="sigTimer"></div>
+
+        <div class="terminal-status" id="roleBadge" style="margin-right:14px;font-weight:bold;letter-spacing:1px;">—</div>
+
+        <div class="terminal-status">
+            ONLINE
+        </div>
+
+    </div>
+
+    <div class="terminal-body" id="terminal">
+
+        <div class="input-line">
+
+            <span class="prompt">root@cyber:~$</span>
+
+            <input
+                id="commandInput"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                autofocus
+            >
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ROLE PICKER OVERLAY (LEAD vs FOLLOWER) -->
+<div id="roleOverlay" style="position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,5,0,0.97);font-family:'Courier New',Courier,monospace;color:#39ff14;text-align:center;padding:20px;">
+  <div style="font-size:20px;font-weight:bold;letter-spacing:1px;margin-bottom:10px;">JTF SIGINT TERMINAL</div>
+  <div style="font-size:13px;opacity:0.85;margin-bottom:28px;max-width:560px;line-height:1.55;">Select this station's role.<br>Pick <b>LEAD</b> on <b>one</b> computer only — it runs the master clock and can start / restart.<br>Pick <b>FOLLOWER</b> on the other Cyber computers — they share the lead's clock and can still decrypt and answer on their own.</div>
+  <div style="display:flex;gap:22px;flex-wrap:wrap;justify-content:center;">
+    <button id="roleLeadBtn" style="cursor:pointer;background:#031003;border:1px solid #39ff14;color:#39ff14;font-family:inherit;font-size:16px;font-weight:bold;padding:18px 26px;letter-spacing:1px;min-width:180px;">LEAD<br><span style="display:block;font-size:10px;font-weight:normal;opacity:0.7;margin-top:6px;">master clock · start / restart</span></button>
+    <button id="roleFollowerBtn" style="cursor:pointer;background:#031003;border:1px solid #39ff14;color:#39ff14;font-family:inherit;font-size:16px;font-weight:bold;padding:18px 26px;letter-spacing:1px;min-width:180px;">FOLLOWER<br><span style="display:block;font-size:10px;font-weight:normal;opacity:0.7;margin-top:6px;">shares lead's clock · decrypt only</span></button>
+  </div>
+  <div style="margin-top:28px;font-size:11px;opacity:0.5;">Type <b>setrole</b> in the terminal to change this later.</div>
+</div>
+
+
+<!-- ===================================================================
+     JTF EXERCISE CLOUD SYNC  (Firebase Realtime Database)
+     Lets Cyber (one computer) drive Intel (other computers) over the web.
+     No firewall change: every computer talks OUT to Firebase over HTTPS.
+
+     SETUP (one time, ~5 min):
+     1. Go to https://console.firebase.google.com  → Add project (any name).
+     2. Build → Realtime Database → Create database → Start in TEST mode.
+     3. Project settings (gear icon) → "Your apps" → Web (</>) → register app.
+     4. Copy the firebaseConfig values it shows you into the block below.
+     5. Paste this ENTIRE block into BOTH Intel.html and Cyber.html,
+        just before the first <script> that runs the app. Put the SAME
+        config in both. Done.
+
+     Everyone must use the same EXERCISE_ROOM string (below). To run a
+     second, separate session at the same time, change the room on all
+     computers for that session.
+==================================================================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function () {
+  // ---- PASTE YOUR CONFIG HERE (same in Intel.html and Cyber.html) ----
+  const firebaseConfig = {
+    apiKey: "PASTE_ME",
+    authDomain: "PASTE_ME",
+    databaseURL: "PASTE_ME",
+    projectId: "PASTE_ME",
+    storageBucket: "PASTE_ME",
+    messagingSenderId: "PASTE_ME",
+    appId: "PASTE_ME",
+    measurementId: "PASTE_ME"
+  };
+  const EXERCISE_ROOM = "valiant-shield";   // same on all computers for one session
+
+  // Keys that must travel between computers (the shared exercise clock + restart).
+  const SYNCED_KEYS = [
+    "JTF_CYBER_TERMINAL_STATE_LITE_v1",
+    "JTF_EXERCISE_RESTART_SIGNAL_LITE"
+  ];
+
+  // ---- Cyber → Intel text messages ----
+  // Separate channel from the synced keys: every message is its own record, so
+  // any Cyber terminal (LEAD or FOLLOWER) can send without overwriting others.
+  // Local copy lives in localStorage so same-computer tabs work with no cloud.
+  const MSG_KEY = "JTF_CYBER_MESSAGES_LITE";
+  let msgRef = null;
+  const readMsgs = () => { try { return JSON.parse(localStorage.getItem(MSG_KEY)) || []; } catch (e) { return []; } };
+  const msgsChanged = () => window.dispatchEvent(new CustomEvent("jtf-messages"));
+  function mergeMsg(m) {
+    const list = readMsgs();
+    if (list.some(x => x.id === m.id)) return;
+    list.push(m);
+    list.sort((a, b) => a.t - b.t);
+    localStorage.setItem(MSG_KEY, JSON.stringify(list));
+    msgsChanged();
+  }
+  window.JTF_MSG = {
+    list: readMsgs,
+    send: function (text, from) {
+      const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), text: text, from: from, t: Date.now() };
+      mergeMsg(m);
+      if (msgRef) msgRef.child(m.id).set(m).catch(() => {});
+      return m;
+    },
+    clear: function () {
+      localStorage.removeItem(MSG_KEY);
+      if (msgRef) msgRef.remove().catch(() => {});
+      msgsChanged();
+    }
+  };
+  window.addEventListener("storage", e => { if (e.key === MSG_KEY) msgsChanged(); });
+
+  // If config isn't filled in, do nothing — pages fall back to same-computer localStorage.
+  if (firebaseConfig.apiKey === "PASTE_ME") {
+    console.warn("[JTF SYNC] Firebase config not set — running in local (same-computer) mode.");
+    return;
+  }
+
+  let db, ready = false, applyingRemote = false;
+  const base = "rooms/" + EXERCISE_ROOM + "/kv/";
+  const enc = k => k.replace(/[.#$\[\]\/]/g, "_");  // Firebase-safe key
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    ready = true;
+  } catch (e) {
+    console.warn("[JTF SYNC] Firebase init failed — local mode.", e);
+    return;
+  }
+
+  // Cloud side of the message channel: new messages arrive one by one; an empty
+  // list in the cloud (exercise restart) clears this browser's copy too.
+  msgRef = db.ref("rooms/" + EXERCISE_ROOM + "/msgs");
+  msgRef.on("child_added", snap => { const m = snap.val(); if (m && m.id) mergeMsg(m); });
+  msgRef.on("value", snap => {
+    if (!snap.exists() && readMsgs().length) { localStorage.removeItem(MSG_KEY); msgsChanged(); }
+  });
+
+  // 1) Push local writes up to the cloud by wrapping localStorage.setItem/removeItem.
+  const _set = localStorage.setItem.bind(localStorage);
+  const _remove = localStorage.removeItem.bind(localStorage);
+
+  localStorage.setItem = function (key, value) {
+    _set(key, value);
+    // FOLLOWER terminals never push the shared clock/restart up — only the LEAD
+    // is allowed to drive those, so three Cyber terminals can't collide.
+    if (window.__JTF_ROLE === 'follower' && SYNCED_KEYS.includes(key)) return;
+    if (ready && !applyingRemote && SYNCED_KEYS.includes(key)) {
+      db.ref(base + enc(key)).set({ v: value, t: Date.now() }).catch(()=>{});
+    }
+  };
+  localStorage.removeItem = function (key) {
+    _remove(key);
+    if (window.__JTF_ROLE === 'follower' && SYNCED_KEYS.includes(key)) return;
+    if (ready && !applyingRemote && SYNCED_KEYS.includes(key)) {
+      db.ref(base + enc(key)).set({ v: null, t: Date.now() }).catch(()=>{});
+    }
+  };
+
+  // 2) Pull cloud changes down into this browser, and fire a storage event
+  //    so the existing code (which already listens for storage changes) reacts.
+  SYNCED_KEYS.forEach(function (key) {
+    db.ref(base + enc(key)).on("value", function (snap) {
+      const data = snap.val();
+      if (!data) return;
+      const newVal = data.v;
+      const oldVal = localStorage.getItem(key);
+      if (newVal === oldVal) return;
+      applyingRemote = true;
+      if (newVal === null || newVal === undefined) _remove(key);
+      else _set(key, newVal);
+      applyingRemote = false;
+      // Let same-page listeners know (native storage events don't fire in the same tab).
+      try {
+        window.dispatchEvent(new StorageEvent("storage", {
+          key: key, newValue: newVal, oldValue: oldVal, url: location.href
+        }));
+      } catch (e) {
+        const ev = document.createEvent("Event"); ev.initEvent("storage", true, true);
+        ev.key = key; ev.newValue = newVal; ev.oldValue = oldVal; window.dispatchEvent(ev);
+      }
+    });
+  });
+
+  console.log("[JTF SYNC] Cloud sync active — room:", EXERCISE_ROOM);
+})();
+</script>
+<!-- ================= END JTF EXERCISE CLOUD SYNC ================= -->
+
+<script>
+
+/* =========================================================
+   TERMINAL VARIABLES
+========================================================= */
+
+let input =
+    document.getElementById("commandInput");
+
+let terminal =
+    document.getElementById("terminal");
+
+let inputLine =
+    document.querySelector(".input-line");
+
+
+function refreshDOMReferences() {
+
+    terminal =
+        document.getElementById("terminal");
+
+    input =
+        document.getElementById("commandInput");
+
+    inputLine =
+        document.querySelector(".input-line");
+
+}
+
+
+/* =========================================================
+   PERSISTENT STORAGE
+========================================================= */
+
+const STORAGE_KEY =
+    "JTF_CYBER_TERMINAL_STATE_LITE_v1";
+
+
+function loadState() {
+
+    try {
+
+        const saved =
+            localStorage.getItem(
+                STORAGE_KEY
+            );
+
+        if (!saved) {
+
+            return null;
+
+        }
+
+        return JSON.parse(saved);
+
+    }
+
+    catch (error) {
+
+        console.warn(
+            "Unable to load terminal state.",
+            error
+        );
+
+        return null;
+
+    }
+
+}
+
+
+function saveState() {
+
+    // A FOLLOWER never owns the shared clock — it reads the lead's and keeps no
+    // state of its own, so saving is a no-op here.
+    if (window.__JTF_ROLE === 'follower') return;
+
+    try {
+
+        const state = {
+
+            version: 4,
+
+            terminalHTML:
+                terminal.innerHTML,
+
+            sig001Available:
+                sig001Available,
+
+            sig002Available:
+                sig002Available,
+
+            sig003Available:
+                sig003Available,
+
+            sig004Available:
+                sig004Available,
+
+            sig005Available:
+                sig005Available,
+
+            sig001AlertShown:
+                sig001AlertShown,
+
+            sig002AlertShown:
+                sig002AlertShown,
+
+            sig003AlertShown:
+                sig003AlertShown,
+
+            sig004AlertShown:
+                sig004AlertShown,
+
+            sig005AlertShown:
+                sig005AlertShown,
+
+            sig001ReleaseTime:
+                sig001ReleaseTime,
+
+            sig002ReleaseTime:
+                sig002ReleaseTime,
+
+            sig003ReleaseTime:
+                sig003ReleaseTime,
+
+            sig004ReleaseTime:
+                sig004ReleaseTime,
+
+            sig005ReleaseTime:
+                sig005ReleaseTime,
+
+            pendingDecrypt:
+                pendingDecrypt,
+
+            startupComplete:
+                startupComplete
+
+        };
+
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(state)
+        );
+
+    }
+
+    catch (error) {
+
+        console.warn(
+            "Unable to save terminal state.",
+            error
+        );
+
+    }
+
+}
+
+
+function restoreState() {
+
+    const saved =
+        loadState();
+
+
+    if (!saved) {
+
+        return false;
+
+    }
+
+
+    if (saved.terminalHTML) {
+
+        terminal.innerHTML =
+            saved.terminalHTML;
+
+    }
+
+
+    refreshDOMReferences();
+
+
+    sig001Available =
+        Boolean(
+            saved.sig001Available
+        );
+
+
+    sig002Available =
+        Boolean(
+            saved.sig002Available
+        );
+
+
+    sig003Available =
+        Boolean(
+            saved.sig003Available
+        );
+
+
+    sig004Available =
+        Boolean(
+            saved.sig004Available
+        );
+
+
+    sig005Available =
+        Boolean(
+            saved.sig005Available
+        );
+
+
+    sig001AlertShown =
+        Boolean(
+            saved.sig001AlertShown
+        );
+
+
+    sig002AlertShown =
+        Boolean(
+            saved.sig002AlertShown
+        );
+
+
+    sig003AlertShown =
+        Boolean(
+            saved.sig003AlertShown
+        );
+
+
+    sig004AlertShown =
+        Boolean(
+            saved.sig004AlertShown
+        );
+
+
+    sig005AlertShown =
+        Boolean(
+            saved.sig005AlertShown
+        );
+
+
+    sig001ReleaseTime =
+        saved.sig001ReleaseTime ||
+        null;
+
+
+    sig002ReleaseTime =
+        saved.sig002ReleaseTime ||
+        null;
+
+
+    sig003ReleaseTime =
+        saved.sig003ReleaseTime ||
+        null;
+
+
+    sig004ReleaseTime =
+        saved.sig004ReleaseTime ||
+        null;
+
+
+    sig005ReleaseTime =
+        saved.sig005ReleaseTime ||
+        null;
+
+
+    pendingDecrypt =
+        saved.pendingDecrypt ||
+        null;
+
+
+    startupComplete =
+        Boolean(
+            saved.startupComplete
+        );
+
+
+    return true;
+
+}
+
+
+/* =========================================================
+   DECRYPT STATE
+========================================================= */
+
+let pendingDecrypt = null;
+
+
+/* =========================================================
+   TRANSMISSION STATE
+========================================================= */
+
+let sig001Available = false;
+
+let sig002Available = false;
+
+let sig003Available = false;
+
+let sig004Available = false;
+
+let sig005Available = false;
+
+let sig001AlertShown = false;
+
+let sig002AlertShown = false;
+
+let sig003AlertShown = false;
+
+let sig004AlertShown = false;
+
+let sig005AlertShown = false;
+
+let sig001ReleaseTime = null;
+
+let sig002ReleaseTime = null;
+
+let sig003ReleaseTime = null;
+
+let sig004ReleaseTime = null;
+
+let sig005ReleaseTime = null;
+
+
+/* =========================================================
+   STARTUP STATE
+========================================================= */
+
+let startupComplete = false;
+
+
+/* =========================================================
+   ALERT QUEUE
+========================================================= */
+
+let alertQueue =
+    Promise.resolve();
+
+let alertDisplaying =
+    false;
+
+
+function queueTransmissionAlert(
+    transmissionID
+) {
+
+    alertQueue =
+        alertQueue.then(
+            async function() {
+
+                alertDisplaying = true;
+
+                refreshDOMReferences();
+
+                if (input) {
+
+                    input.disabled = true;
+
+                }
+
+                try {
+
+                    if (
+                        transmissionID ===
+                        "SIG-001"
+                    ) {
+
+                        await transmissionAlertSIG001();
+
+                    }
+
+                    else if (
+                        transmissionID ===
+                        "SIG-002"
+                    ) {
+
+                        await transmissionAlertSIG002();
+
+                    }
+
+                    else if (
+                        transmissionID ===
+                        "SIG-003"
+                    ) {
+
+                        await transmissionAlertSIG003();
+
+                    }
+
+                    else if (
+                        transmissionID ===
+                        "SIG-004"
+                    ) {
+
+                        await transmissionAlertSIG004();
+
+                    }
+
+                    else if (
+                        transmissionID ===
+                        "SIG-005"
+                    ) {
+
+                        await transmissionAlertSIG005();
+
+                    }
+
+                }
+
+                catch (error) {
+
+                    console.error(
+                        "Transmission alert error:",
+                        error
+                    );
+
+                }
+
+                finally {
+
+                    alertDisplaying = false;
+
+                    refreshDOMReferences();
+
+                    if (input) {
+
+                        input.disabled = false;
+
+                        input.focus();
+
+                    }
+
+                    scrollTerminal();
+
+                    saveState();
+
+                }
+
+            }
+        );
+
+}
+
+
+/* =========================================================
+   TRANSMISSIONS
+========================================================= */
+
+const transmissions = {
+
+    "SIG-001": {
+
+        cipher: "CAESAR",
+
+        priority: "HIGH",
+
+        reportTo: "INTELLIGENCE",
+
+        source:
+            "PLA GENERAL",
+
+        destination:
+            "PRESIDENT WINNIE THE POOH",
+
+        shift: 17
+
+    },
+
+
+    "SIG-002": {
+
+        cipher: "ATBASH",
+
+        priority: "CRITICAL",
+
+        reportTo: "INTELLIGENCE",
+
+        source:
+            "CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE",
+
+        destination:
+            "PLA ROCKET FORCE — WESTERN THEATER STRIKE COMMAND"
+
+    },
+
+
+    "SIG-003": {
+
+        cipher: "VIGENERE",
+
+        priority: "CRITICAL",
+
+        reportTo: "INTELLIGENCE",
+
+        source:
+            "CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE",
+
+        destination:
+            "COMMANDER OF THE PLA AIR FORCE"
+
+    }
+
+,
+
+    "SIG-004": {
+
+        cipher: "NUMBER SUBSTITUTION + ROT13",
+
+        priority: "CRITICAL",
+
+        reportTo: "INTELLIGENCE",
+
+        source:
+            "CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE",
+
+        destination:
+            "JOINT STAFF DEPARTMENT — INTELLIGENCE BUREAU"
+
+    }
+
+,
+
+    "SIG-005": {
+
+        cipher: "8-BIT ASCII BINARY",
+
+        priority: "CRITICAL",
+
+        reportTo: "INTELLIGENCE",
+
+        source:
+            "COMMANDER OF THE PLA AIR FORCE",
+
+        destination:
+            "PLA AIR FORCE — EASTERN THEATER COMMAND"
+
+    }
+
+};
+
+
+/* =========================================================
+   SIG-001 PLAINTEXT
+========================================================= */
+
+const sig001Data = [
+
+    80,82,69,83,73,68,69,78,84,32,
+    87,73,78,78,73,69,32,84,72,69,
+    32,80,79,79,72,44,32,65,76,76,
+    32,80,76,65,32,70,79,82,67,69,
+    83,32,65,82,69,32,77,79,86,73,
+    78,71,32,84,79,32,68,69,83,73,
+    71,78,65,84,69,68,32,83,84,65,
+    71,73,78,71,32,65,82,69,65,83,
+    46,32,84,72,69,65,84,69,82,32,
+    67,79,77,77,65,78,68,83,32,82,
+    69,80,79,82,84,32,85,78,73,84,
+    83,32,65,84,32,69,76,69,86,65,
+    84,69,68,32,82,69,65,68,73,78,
+    69,83,83,32,65,78,68,32,80,82,
+    69,80,65,82,69,68,32,84,79,32,
+    69,88,69,67,85,84,69,32,70,85,
+    82,84,72,69,82,32,79,82,68,69,
+    82,83
+
+];
+
+
+function getSIG001Plaintext() {
+
+    return sig001Data
+        .map(
+            code =>
+                String.fromCharCode(code)
+        )
+        .join("");
+
+}
+
+
+/* =========================================================
+   SIG-002 PLAINTEXT
+========================================================= */
+
+const sig002Plaintext = `ALL FORWARD U.S. MILITARY POSITIONS WITHIN THE WESTERN PACIFIC ARE TO BE CONSIDERED PRIORITY OBJECTIVES DURING THE OPENING PHASE OF OPERATIONS.
+
+STRIKE FORCES ARE DIRECTED TO MAINTAIN HIGH READINESS FOR IMMEDIATE EXECUTION OF LONG-RANGE FIRES AND UNMANNED OPERATIONS AGAINST PRIORITY FORWARD POSITIONS.
+
+PRIORITY AREAS INCLUDE KADENA, MISAWA, YOKOSUKA, KUNSAN, AND U.S. MILITARY ACCESS LOCATIONS IN THE PHILIPPINES. PHILIPPINE LOCATIONS SUPPORTING U.S. AIR OPERATIONS, MARITIME ACCESS, LOGISTICS, AND REINFORCEMENT ARE TO BE CONSIDERED CRITICAL TO AMERICAN RESPONSE CAPABILITY.
+
+THE PRIMARY OBJECTIVE IS TO DELAY U.S. INTERVENTION AND PREVENT FORWARD FORCES FROM GENERATING COMBAT POWER DURING THE INITIAL PHASE OF OPERATIONS.
+
+ALL STRIKE ELEMENTS ARE TO MAINTAIN HIGH READINESS FOR EXECUTION UPON RECEIPT OF FINAL AUTHORIZATION.`;
+
+
+/* =========================================================
+   SIG-003 VIGENERE MESSAGE
+========================================================= */
+
+const sig003Plaintext = `DIRECTIVE ISSUED FOR IMMEDIATE RELOCATION OF THE PLA AIR FORCE COMMANDER TO BEIJING MILITARY CITY. THE DESIGNATED FACILITY WILL SERVE AS THE COMMANDER'S TEMPORARY SECURE LOCATION FOR CONTINUED COMMAND AND CONTROL OPERATIONS.
+
+BEIJING MILITARY CITY IS LOCATED ABOUT 20 MILES (30 KILOMETERS) SOUTHWEST OF BEIJING NEAR THE QINGLONGHU AREA.
+
+UPON ARRIVAL, ESTABLISH CONTACT WITH THE DESIGNATED COMMAND ELEMENT AND REPORT STATUS TO THE STRATEGIC OPERATIONS DIRECTORATE. ALL MOVEMENT AND LOCATION INFORMATION IS TO REMAIN CLASSIFIED AND SHALL NOT BE TRANSMITTED THROUGH UNAUTHORIZED COMMUNICATIONS.`;
+
+const sig003VigenereKey = "DRAGON";
+
+function vigenereTransform(text, key, decrypt = false) {
+
+    let result = "";
+    let keyIndex = 0;
+
+    for (const character of text) {
+
+        if (/[A-Za-z]/.test(character)) {
+
+            const base =
+                character === character.toUpperCase()
+                    ? 65
+                    : 97;
+
+            const keyShift =
+                key[keyIndex % key.length].toUpperCase().charCodeAt(0) - 65;
+
+            const direction =
+                decrypt ? -keyShift : keyShift;
+
+            result += String.fromCharCode(
+                (character.charCodeAt(0) - base + direction + 26) % 26 + base
+            );
+
+            keyIndex++;
+
+        } else {
+
+            result += character;
+
+        }
+    }
+
+    return result;
+}
+
+function getSIG003Ciphertext() {
+
+    return vigenereTransform(
+        sig003Plaintext,
+        sig003VigenereKey,
+        false
+    );
+
+}
+
+
+/* =========================================================
+   SIG-004 PLAINTEXT (DOUBLE CIPHER: NUMBER SUB + ROT13)
+========================================================= */
+
+const sig004Plaintext = `THIS DIRECTIVE AUTHORIZES A COORDINATED NAVAL, AIR, AND GROUND OPERATION TO SECURE THE SHORELINES OF TAIWAN AND ESTABLISH A LODGMENT FOR FOLLOW-ON FORCES.
+
+NAVAL FORCES ARE TO ESTABLISH A BLOCKADE AROUND THE ISLAND, SEIZE CONTROL OF THE APPROACHES TO KAOHSIUNG AND KEELUNG, AND CLEAR MARITIME LANES FOR THE AMPHIBIOUS LANDING FLEET.
+
+AIR FORCES ARE TO ACHIEVE AIR SUPERIORITY OVER THE STRAIT, SUPPRESS COASTAL DEFENSE INSTALLATIONS, AND PROVIDE CONTINUOUS COVER FOR THE LANDING FORCE THROUGHOUT THE OPERATION.
+
+GROUND FORCES ARE TO CONDUCT AMPHIBIOUS LANDINGS ALONG THE WESTERN AND SOUTHERN SHORELINES, SECURE BEACHHEADS NEAR TAICHUNG AND KAOHSIUNG, AND ADVANCE INLAND TO ISOLATE TAIPEI.
+
+AIR FORCES COMMITTED TO THE OPERATION: FOURTEEN J TEN FIGHTERS, SIXTY SIX J ELEVEN AND J SIXTEEN FIGHTERS, THIRTY SIX J TWENTY FIGHTERS, TWENTY SIX H SIX BOMBERS, FIFTEEN KJ FIVE HUNDRED EARLY WARNING AIRCRAFT, ONE KJ TWO THOUSAND EARLY WARNING AIRCRAFT, FOURTEEN Y EIGHT AND Y NINE SPECIAL MISSION AND AIRLIFT AIRCRAFT, TWENTY Y TWENTY AIRLIFT AND TANKER AIRCRAFT, AND TWO IL SEVENTY SIX AIRLIFTERS. TOTAL: ONE HUNDRED NINETY FOUR AIRCRAFT.
+
+ALL PARTICIPATING FORCES ARE TO COORDINATE THROUGH THE JOINT OPERATIONS COMMAND AND REPORT PROGRESS AT EACH PHASE LINE. THE OBJECTIVE IS FULL CONTROL OF THE ISLAND COASTLINE WITHIN THE OPENING PHASE OF THE CAMPAIGN.`;
+
+
+/* =========================================================
+   NUMBER SUBSTITUTION (+ optional ROT13-style numeric shift)
+
+   Letters map to A=1 ... Z=26, joined with hyphens within a
+   word. Spaces, punctuation, and blank lines pass through
+   untouched. When shiftAmount is non-zero, each numeric
+   value is shifted (mod 26) before being written out - this
+   is mathematically identical to applying ROT13 to the
+   letter first, then converting the ROT13'd letter to its
+   number. Since the shift is 13, it is its own inverse, so
+   the same function encodes and decodes.
+========================================================= */
+
+function numberCipherEncode(text, shiftAmount = 0) {
+
+    let result = "";
+    let wordStarted = false;
+
+    for (const character of text) {
+
+        if (/[A-Za-z]/.test(character)) {
+
+            let num =
+                character.toUpperCase().charCodeAt(0) - 64;
+
+            if (shiftAmount) {
+
+                num =
+                    ((((num - 1) + shiftAmount) % 26) + 26) % 26 + 1;
+
+            }
+
+            result +=
+                (wordStarted ? "-" : "") + num;
+
+            wordStarted = true;
+
+        } else {
+
+            wordStarted = false;
+            result += character;
+
+        }
+
+    }
+
+    return result;
+
+}
+
+
+function numberCipherDecode(cipherText, shiftAmount = 0) {
+
+    return cipherText.replace(
+        /\d+(?:-\d+)*/g,
+        function(match) {
+
+            return match
+                .split("-")
+                .map(function(numStr) {
+
+                    let num = parseInt(numStr, 10);
+
+                    if (shiftAmount) {
+
+                        num =
+                            ((((num - 1) - shiftAmount) % 26) + 26) % 26 + 1;
+
+                    }
+
+                    return String.fromCharCode(64 + num);
+
+                })
+                .join("");
+
+        }
+    );
+
+}
+
+
+function getSIG004Ciphertext() {
+
+    return numberCipherEncode(
+        sig004Plaintext,
+        13
+    );
+
+}
+
+
+/* =========================================================
+   SIG-005 PLAINTEXT (8-BIT ASCII BINARY)
+========================================================= */
+
+const sig005Plaintext = `PLA AIR FORCE EASTERN THEATER BOMBER AND FIGHTER UNITS ARE DIRECTED TO CONDUCT A COORDINATED STRIKE ON OSAN AIR BASE. THE OBJECTIVE IS TO DESTROY AIRCRAFT, FUEL STORAGE AND RUNWAYS AND DENY US AIR OPERATIONS FROM THE KOREAN PENINSULA. THE STRIKE PACKAGE COMPRISES 8 H-6K BOMBERS, 24 J-16 FIGHTERS, 8 J-20 FIGHTERS, AND 2 KJ-500 EARLY WARNING AIRCRAFT. TOTAL: 42 AIRCRAFT.`;
+
+
+/* =========================================================
+   8-BIT ASCII BINARY
+
+   Every character becomes its ASCII code as an 8-bit
+   binary byte (A=65=01000001, space=32=00100000,
+   4=52=00110100, etc.). Bytes are separated by single
+   spaces. This encodes letters, digits, and punctuation
+   alike — a standard ASCII chart decodes it.
+========================================================= */
+
+function binaryCipherEncode(text) {
+
+    const bytes = [];
+
+    for (const character of text) {
+
+        bytes.push(
+            character
+                .charCodeAt(0)
+                .toString(2)
+                .padStart(8, "0")
+        );
+
+    }
+
+    return bytes.join(" ");
+
+}
+
+
+function binaryCipherDecode(cipherText) {
+
+    return cipherText
+        .trim()
+        .split(/\s+/)
+        .map(function(byte) {
+
+            return String.fromCharCode(
+                parseInt(byte, 2)
+            );
+
+        })
+        .join("");
+
+}
+
+
+function getSIG005Ciphertext() {
+
+    return binaryCipherEncode(
+        sig005Plaintext
+    );
+
+}
+
+
+/* =========================================================
+   CAESAR
+========================================================= */
+
+function caesarEncrypt(
+    text,
+    shift
+) {
+
+    let result = "";
+
+    for (
+        const character of text
+    ) {
+
+        if (
+            character >= "A" &&
+            character <= "Z"
+        ) {
+
+            const code =
+                character.charCodeAt(0) - 65;
+
+            const encrypted =
+                (code + shift) % 26;
+
+            result +=
+                String.fromCharCode(
+                    encrypted + 65
+                );
+
+        }
+
+        else if (
+            character >= "a" &&
+            character <= "z"
+        ) {
+
+            const code =
+                character.charCodeAt(0) - 97;
+
+            const encrypted =
+                (code + shift) % 26;
+
+            result +=
+                String.fromCharCode(
+                    encrypted + 97
+                );
+
+        }
+
+        else {
+
+            result += character;
+
+        }
+
+    }
+
+    return result;
+
+}
+
+
+function caesarDecrypt(
+    text,
+    shift
+) {
+
+    let result = "";
+
+    for (
+        const character of text
+    ) {
+
+        if (
+            character >= "A" &&
+            character <= "Z"
+        ) {
+
+            const code =
+                character.charCodeAt(0) - 65;
+
+            const decrypted =
+                (code - shift + 26) % 26;
+
+            result +=
+                String.fromCharCode(
+                    decrypted + 65
+                );
+
+        }
+
+        else if (
+            character >= "a" &&
+            character <= "z"
+        ) {
+
+            const code =
+                character.charCodeAt(0) - 97;
+
+            const decrypted =
+                (code - shift + 26) % 26;
+
+            result +=
+                String.fromCharCode(
+                    decrypted + 97
+                );
+
+        }
+
+        else {
+
+            result += character;
+
+        }
+
+    }
+
+    return result;
+
+}
+
+
+/* =========================================================
+   ATBASH
+========================================================= */
+
+function atbashTransform(text) {
+
+    let result = "";
+
+    for (
+        const character of text
+    ) {
+
+        if (
+            character >= "A" &&
+            character <= "Z"
+        ) {
+
+            const code =
+                character.charCodeAt(0) - 65;
+
+            const transformed =
+                25 - code;
+
+            result +=
+                String.fromCharCode(
+                    transformed + 65
+                );
+
+        }
+
+        else if (
+            character >= "a" &&
+            character <= "z"
+        ) {
+
+            const code =
+                character.charCodeAt(0) - 97;
+
+            const transformed =
+                25 - code;
+
+            result +=
+                String.fromCharCode(
+                    transformed + 97
+                );
+
+        }
+
+        else {
+
+            result += character;
+
+        }
+
+    }
+
+    return result;
+
+}
+
+
+/* =========================================================
+   TRANSMISSION GENERATION
+========================================================= */
+
+function getSIG001Ciphertext() {
+
+    return caesarEncrypt(
+        getSIG001Plaintext(),
+        transmissions["SIG-001"].shift
+    );
+
+}
+
+
+function getSIG002Ciphertext() {
+
+    return atbashTransform(
+        sig002Plaintext
+    );
+
+}
+
+
+/* =========================================================
+   VALIDATION
+========================================================= */
+
+function getValidationValue() {
+
+    return 17;
+
+}
+
+
+/* =========================================================
+   UTILITIES
+========================================================= */
+
+function delay(ms) {
+
+    return new Promise(
+        resolve =>
+            setTimeout(resolve, ms)
+    );
+
+}
+
+
+function scrollTerminal() {
+
+    refreshDOMReferences();
+
+    if (terminal) {
+
+        terminal.scrollTop =
+            terminal.scrollHeight;
+
+    }
+
+}
+
+
+async function typeCommand(
+    command,
+    speed = 35
+) {
+
+    refreshDOMReferences();
+
+    const line =
+        document.createElement("div");
+
+    line.className =
+        "line";
+
+    const prompt =
+        document.createElement("span");
+
+    prompt.className =
+        "prompt";
+
+    prompt.textContent =
+        "root@cyber:~$ ";
+
+    const commandText =
+        document.createElement("span");
+
+    commandText.className =
+        "command";
+
+    line.appendChild(prompt);
+    line.appendChild(commandText);
+
+    terminal.insertBefore(
+        line,
+        inputLine
+    );
+
+    for (
+        const character of command
+    ) {
+
+        commandText.textContent +=
+            character;
+
+        scrollTerminal();
+
+        await delay(speed);
+
+    }
+
+    saveState();
+
+}
+
+
+async function typeText(
+    text,
+    className = "output",
+    speed = 20
+) {
+
+    refreshDOMReferences();
+
+    const line =
+        document.createElement("div");
+
+    line.className =
+        className;
+
+    terminal.insertBefore(
+        line,
+        inputLine
+    );
+
+    for (
+        const character of text
+    ) {
+
+        line.textContent +=
+            character;
+
+        scrollTerminal();
+
+        await delay(speed);
+
+    }
+
+    saveState();
+
+    return line;
+
+}
+
+
+async function blankLine() {
+
+    refreshDOMReferences();
+
+    const line =
+        document.createElement("br");
+
+    terminal.insertBefore(
+        line,
+        inputLine
+    );
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   REFERENCES
+========================================================= */
+
+async function showCaesarReference() {
+
+    await typeText(
+        "CAESAR CIPHER REFERENCE",
+        "output success",
+        18
+    );
+
+    await typeText(
+        "------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "Cipher: Caesar",
+        "output",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "REQUIREMENTS:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "- Select a shift value from 1-25",
+        "output",
+        10
+    );
+
+    await typeText(
+        "- Shift letters backward to decrypt",
+        "output",
+        10
+    );
+
+    await typeText(
+        "- Preserve spaces and punctuation",
+        "output",
+        10
+    );
+
+    await typeText(
+        "- Verify the decoded message",
+        "output",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "EXAMPLE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "D -> A   (shift 3)",
+        "output",
+        12
+    );
+
+    await typeText(
+        "E -> B   (shift 3)",
+        "output",
+        12
+    );
+
+    await typeText(
+        "F -> C   (shift 3)",
+        "output",
+        12
+    );
+
+}
+
+
+async function showAtbashReference() {
+
+    await typeText(
+        "ATBASH CIPHER REFERENCE",
+        "output success",
+        18
+    );
+
+    await typeText(
+        "------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "Cipher: Atbash",
+        "output",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "Atbash reverses the alphabet.",
+        "output",
+        12
+    );
+
+    await typeText(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "output",
+        8
+    );
+
+    await typeText(
+        "ZYXWVUTSRQPONMLKJIHGFEDCBA",
+        "output",
+        8
+    );
+
+    await blankLine();
+
+    await typeText(
+        "A <-> Z",
+        "output",
+        12
+    );
+
+    await typeText(
+        "B <-> Y",
+        "output",
+        12
+    );
+
+    await typeText(
+        "C <-> X",
+        "output",
+        12
+    );
+
+    await typeText(
+        "...",
+        "output",
+        12
+    );
+
+    await typeText(
+        "M <-> N",
+        "output",
+        12
+    );
+
+}
+
+/* =========================================================
+   DISPLAY ROT13 REFERENCE (cat rot13)
+========================================================= */
+
+async function showRot13Reference() {
+
+    await typeText(
+        "ROT13 CIPHER REFERENCE",
+        "output success",
+        18
+    );
+
+    await typeText(
+        "------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "Cipher: ROT13",
+        "output",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ROT13 is a Caesar cipher fixed at a shift of 13.",
+        "output",
+        12
+    );
+
+    await typeText(
+        "Because the alphabet has 26 letters, applying ROT13",
+        "output",
+        10
+    );
+
+    await typeText(
+        "twice returns the original text - it is its own inverse.",
+        "output",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "A <-> N   B <-> O   C <-> P   D <-> Q   E <-> R",
+        "output dim",
+        8
+    );
+
+    await typeText(
+        "F <-> S   G <-> T   H <-> U   I <-> V   J <-> W",
+        "output dim",
+        8
+    );
+
+    await typeText(
+        "K <-> X   L <-> Y   M <-> Z",
+        "output dim",
+        8
+    );
+
+    await blankLine();
+
+    await typeText(
+        "EXAMPLE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "N -> A   (shift 13)",
+        "output",
+        12
+    );
+
+    await typeText(
+        "P -> C   (shift 13)",
+        "output",
+        12
+    );
+
+}
+
+/* =========================================================
+   DISPLAY VIGENERE MANUAL (cat vigenere)
+========================================================= */
+
+async function showVigenere() {
+
+    await typeText(
+        "VIGENERE CIPHER REFERENCE MANUAL",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "------------------------------------------------------------",
+        "output",
+        8
+    );
+
+    await blankLine();
+
+    await typeText(
+        "OVERVIEW:",
+        "output warning",
+        15
+    );
+
+    await typeText(
+        "The Vigenere cipher is a polyalphabetic substitution cipher.",
+        "output",
+        10
+    );
+
+    await typeText(
+        "Instead of shifting every letter by a fixed number (like Caesar),",
+        "output",
+        10
+    );
+
+    await typeText(
+        "Vigenere uses a KEYWORD where each letter dictates a unique shift.",
+        "output",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ALPHABET NUMERIC INDEX (A=0 ... Z=25):",
+        "output warning",
+        15
+    );
+
+    await typeText(
+        "A=0  B=1  C=2  D=3  E=4  F=5  G=6  H=7  I=8  J=9  K=10 L=11 M=12",
+        "output dim",
+        8
+    );
+
+    await typeText(
+        "N=13 O=14 P=15 Q=16 R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24 Z=25",
+        "output dim",
+        8
+    );
+
+    await blankLine();
+
+    await typeText(
+        "CORE RULES:",
+        "output warning",
+        15
+    );
+
+    await typeText(
+        "1. KEY ALIGNMENT : The keyword repeats continuously below the text.",
+        "output",
+        10
+    );
+
+    await typeText(
+        "2. NON-LETTERS   : Spaces, numbers, & punctuation pass through untouched.",
+        "output",
+        10
+    );
+
+    await typeText(
+        "                   The key pauses and does NOT advance on non-letters.",
+        "output dim",
+        10
+    );
+
+    await typeText(
+        "3. ENCRYPTION    : Cipher = (Plain Letter + Key Letter) mod 26",
+        "output",
+        10
+    );
+
+    await typeText(
+        "4. DECRYPTION    : Plain  = (Cipher Letter - Key Letter + 26) mod 26",
+        "output",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "DECRYPTION WORKED EXAMPLE:",
+        "output warning",
+        15
+    );
+
+    await typeText(
+        "Ciphertext : T E G E   H X M P",
+        "output",
+        10
+    );
+
+    await typeText(
+        "Keyword    : B A T B   A T B A   (Key: 'BAT')",
+        "output dim",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "Step-by-step Math:",
+        "output warning",
+        15
+    );
+
+await typeText(
+        "  1. 'T' (19) - 'B' (1)  = 18 -------> 'S'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  2. 'E' (4)  - 'A' (0)  = 4  -------> 'E'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  3. 'G' (6)  - 'T' (19) = -13 + 26 -> 'N' (13)",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  4. 'E' (4)  - 'B' (1)  = 3  -------> 'D'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  -- [Space skipped: Key stays on 'A'] --",
+        "output dim",
+        10
+    );
+
+    await typeText(
+        "  5. 'H' (7)  - 'A' (0)  = 7  -------> 'H'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  6. 'X' (23) - 'T' (19) = 4  -------> 'E'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  7. 'M' (12) - 'B' (1)  = 11 -------> 'L'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  8. 'P' (15) - 'A' (0)  = 15 -------> 'P'",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  Result     : SEND HELP",
+        "output success",
+        10
+    );
+
+    await blankLine();
+}
+
+/* =========================================================
+   DISPLAY SIG-001
+========================================================= */
+
+async function showSIG001() {
+
+    if (!sig001Available) {
+
+        await typeText(
+            "[ERROR] SIG-001 has not yet been received.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[*] Continue monitoring SIGINT server...",
+            "output dim",
+            12
+        );
+
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-001"];
+
+    await typeText(
+        "JOINT TASK FORCE SIGINT SERVER",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "--------------------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "INCOMING TRANSMISSION",
+        "output success",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ID: SIG-001",
+        "output",
+        12
+    );
+
+    await typeText(
+        "FROM: " +
+        transmission.source,
+        "output",
+        12
+    );
+
+    await typeText(
+        "TO: " +
+        transmission.destination,
+        "output",
+        12
+    );
+
+    await typeText(
+        "PRIORITY: " +
+        transmission.priority,
+        "output",
+        12
+    );
+
+    await typeText(
+        "MESSAGE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        getSIG001Ciphertext(),
+        "output",
+        20
+    );
+
+    await blankLine();
+
+    await typeText(
+        "STATUS: Awaiting Analysis",
+        "output warning",
+        15
+    );
+
+}
+
+
+/* =========================================================
+   DISPLAY SIG-002
+========================================================= */
+
+async function showSIG002() {
+
+    if (!sig002Available) {
+
+        await typeText(
+            "[ERROR] SIG-002 has not yet been received.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[*] Continue monitoring SIGINT server...",
+            "output dim",
+            12
+        );
+
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-002"];
+
+    await typeText(
+        "JOINT TASK FORCE SIGINT SERVER",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "--------------------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "INCOMING TRANSMISSION",
+        "output success",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ID: SIG-002",
+        "output",
+        12
+    );
+
+    await typeText(
+        "FROM: " +
+        transmission.source,
+        "output",
+        12
+    );
+
+    await typeText(
+        "TO: " +
+        transmission.destination,
+        "output",
+        12
+    );
+
+    await typeText(
+        "PRIORITY: " +
+        transmission.priority,
+        "output",
+        12
+    );
+
+    await typeText(
+        "SUBJECT: INITIAL STRIKE DIRECTIVE — FORWARD U.S. POSITIONS",
+        "output",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "MESSAGE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        getSIG002Ciphertext(),
+        "output",
+        8
+    );
+
+    await blankLine();
+
+    await typeText(
+        "STATUS: Awaiting Analysis",
+        "output warning",
+        15
+    );
+
+}
+
+/* =========================================================
+   DISPLAY SIG-003
+========================================================= */
+
+async function showSIG003() {
+
+    if (!sig003Available) {
+
+        await typeText(
+            "[ERROR] SIG-003 has not yet been received.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[*] Continue monitoring SIGINT server...",
+            "output dim",
+            12
+        );
+
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-003"];
+
+    await typeText(
+        "JOINT TASK FORCE SIGINT SERVER",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "--------------------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "INCOMING TRANSMISSION",
+        "output success",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ID: SIG-003",
+        "output",
+        12
+    );
+
+    await typeText(
+        "FROM: " + transmission.source,
+        "output",
+        12
+    );
+
+    await typeText(
+        "TO: " + transmission.destination,
+        "output",
+        12
+    );
+
+    await typeText(
+        "PRIORITY: " + transmission.priority,
+        "output",
+        12
+        
+    );
+    await blankLine();
+
+    await typeText(
+        "MESSAGE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        getSIG003Ciphertext(),
+        "output",
+        5
+    );
+
+    await blankLine();
+
+        await typeText(
+        "Encryption Key (6 letter word): DR___N",
+        "output warning",
+        12
+    );
+
+    await typeText(
+        "STATUS: Awaiting Analysis",
+        "output warning",
+        15
+    );
+
+}
+
+
+/* =========================================================
+   DISPLAY SIG-004
+========================================================= */
+
+async function showSIG004() {
+
+    if (!sig004Available) {
+
+        await typeText(
+            "[ERROR] SIG-004 has not yet been received.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[*] Continue monitoring SIGINT server...",
+            "output dim",
+            12
+        );
+
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-004"];
+
+    await typeText(
+        "JOINT TASK FORCE SIGINT SERVER",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "--------------------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "INCOMING TRANSMISSION",
+        "output success",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ID: SIG-004",
+        "output",
+        12
+    );
+
+    await typeText(
+        "FROM: " + transmission.source,
+        "output",
+        12
+    );
+
+    await typeText(
+        "TO: " + transmission.destination,
+        "output",
+        12
+    );
+
+    await typeText(
+        "PRIORITY: " + transmission.priority,
+        "output",
+        12
+    );
+
+    await blankLine();
+
+    await typeText(
+        "MESSAGE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        getSIG004Ciphertext(),
+        "output",
+        5
+    );
+
+    await blankLine();
+
+    await typeText(
+        "[!] ANALYST NOTE: A single decryption pass may not be sufficient.",
+        "output warning",
+        12
+    );
+
+    await typeText(
+        "STATUS: Awaiting Analysis",
+        "output warning",
+        15
+    );
+
+}
+
+
+/* =========================================================
+   DISPLAY SIG-005
+========================================================= */
+
+async function showSIG005() {
+
+    if (!sig005Available) {
+
+        await typeText(
+            "[ERROR] SIG-005 has not yet been received.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[*] Continue monitoring SIGINT server...",
+            "output dim",
+            12
+        );
+
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-005"];
+
+    await typeText(
+        "JOINT TASK FORCE SIGINT SERVER",
+        "output success",
+        15
+    );
+
+    await typeText(
+        "--------------------------------------------",
+        "output",
+        8
+    );
+
+    await typeText(
+        "INCOMING TRANSMISSION",
+        "output success",
+        15
+    );
+
+    await blankLine();
+
+    await typeText(
+        "ID: SIG-005",
+        "output",
+        12
+    );
+
+    await typeText(
+        "FROM: " + transmission.source,
+        "output",
+        12
+    );
+
+    await typeText(
+        "TO: " + transmission.destination,
+        "output",
+        12
+    );
+
+    await typeText(
+        "PRIORITY: " + transmission.priority,
+        "output",
+        12
+    );
+
+    await blankLine();
+
+    await typeText(
+        "MESSAGE:",
+        "output success",
+        15
+    );
+
+    await typeText(
+        getSIG005Ciphertext(),
+        "output",
+        4
+    );
+
+    await blankLine();
+
+    await typeText(
+        "STATUS: Awaiting Analysis",
+        "output warning",
+        15
+    );
+
+}
+
+
+/* =========================================================
+   SIG-001 ALERT
+========================================================= */
+
+async function transmissionAlertSIG001() {
+
+    sig001AlertShown = true;
+
+    saveState();
+
+    await blankLine();
+
+    await typeText(
+        "!!! INCOMING SIGINT TRANSMISSION !!!",
+        "alert",
+        35
+    );
+
+    await typeText(
+        "[ALERT] SIG-001 received.",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] Priority: HIGH",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] From: PLA GENERAL",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] To: PRESIDENT WINNIE THE POOH",
+        "output success",
+        20
+    );
+
+    await blankLine();
+
+    await typeText(
+        '[*] Use "cat SIG-001" to view the transmission.',
+        "output",
+        20
+    );
+
+    await blankLine();
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   SIG-002 ALERT
+========================================================= */
+
+async function transmissionAlertSIG002() {
+
+    sig002AlertShown = true;
+
+    saveState();
+
+    await blankLine();
+
+    await typeText(
+        "!!! INCOMING SIGINT TRANSMISSION !!!",
+        "alert",
+        35
+    );
+
+    await typeText(
+        "[ALERT] SIG-002 received.",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] Priority: CRITICAL",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] From: CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] To: PLA ROCKET FORCE — WESTERN THEATER STRIKE COMMAND",
+        "output success",
+        20
+    );
+
+    await blankLine();
+
+    await typeText(
+        '[*] Use "cat SIG-002" to view the transmission.',
+        "output",
+        20
+    );
+
+    await blankLine();
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   SIG-003 ALERT
+========================================================= */
+
+async function transmissionAlertSIG003() {
+
+    sig003AlertShown = true;
+
+    saveState();
+
+    await blankLine();
+
+    await typeText(
+        "!!! INCOMING SIGINT TRANSMISSION !!!",
+        "alert",
+        35
+    );
+
+    await typeText(
+        "[ALERT] SIG-003 received.",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] Priority: CRITICAL",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] From: CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] To: COMMANDER OF THE PLA AIR FORCE",
+        "output success",
+        20
+    );
+
+    await blankLine();
+
+    await typeText(
+        '[*] Use "cat SIG-003" to view the transmission.',
+        "output",
+        20
+    );
+
+    await blankLine();
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   SIG-004 ALERT
+========================================================= */
+
+async function transmissionAlertSIG004() {
+
+    sig004AlertShown = true;
+
+    saveState();
+
+    await blankLine();
+
+    await typeText(
+        "!!! INCOMING SIGINT TRANSMISSION !!!",
+        "alert",
+        35
+    );
+
+    await typeText(
+        "[ALERT] SIG-004 received.",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] Priority: CRITICAL",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] From: CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] To: JOINT STAFF DEPARTMENT — INTELLIGENCE BUREAU",
+        "output success",
+        20
+    );
+
+    await blankLine();
+
+    await typeText(
+        '[*] Use "cat SIG-004" to view the transmission.',
+        "output",
+        20
+    );
+
+    await blankLine();
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   SIG-005 ALERT
+========================================================= */
+
+async function transmissionAlertSIG005() {
+
+    sig005AlertShown = true;
+
+    saveState();
+
+    await blankLine();
+
+    await typeText(
+        "!!! INCOMING SIGINT TRANSMISSION !!!",
+        "alert",
+        35
+    );
+
+    await typeText(
+        "[ALERT] SIG-005 received.",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] Priority: CRITICAL",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] From: COMMANDER OF THE PLA AIR FORCE",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[ALERT] To: PLA AIR FORCE — EASTERN THEATER COMMAND",
+        "output success",
+        20
+    );
+
+    await blankLine();
+
+    await typeText(
+        '[*] Use "cat SIG-005" to view the transmission.',
+        "output",
+        20
+    );
+
+    await blankLine();
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   START DECRYPT
+========================================================= */
+
+async function startDecrypt(
+    transmissionID,
+    cipher
+) {
+
+    const transmission =
+        transmissions[transmissionID];
+
+    if (!transmission) {
+
+        await typeText(
+            "[ERROR] Transmission not found.",
+            "output warning",
+            20
+        );
+
+        return;
+
+    }
+
+    if (
+        transmissionID === "SIG-001" &&
+        !sig001Available
+    ) {
+
+        await typeText(
+            "[ERROR] SIG-001 has not yet been received.",
+            "output warning",
+            20
+        );
+
+        return;
+
+    }
+
+    if (
+        transmissionID === "SIG-002" &&
+        !sig002Available
+    ) {
+
+        await typeText(
+            "[ERROR] SIG-002 has not yet been received.",
+            "output warning",
+            20
+        );
+
+        return;
+
+    }
+
+    if (
+        transmissionID === "SIG-003" &&
+        !sig003Available
+    ) {
+
+        await typeText(
+            "[ERROR] SIG-003 has not yet been received.",
+            "output warning",
+            20
+        );
+
+        return;
+
+    }
+
+    if (
+        transmissionID === "SIG-004" &&
+        !sig004Available
+    ) {
+
+        await typeText(
+            "[ERROR] SIG-004 has not yet been received.",
+            "output warning",
+            20
+        );
+
+        return;
+
+    }
+
+    if (
+        transmissionID === "SIG-005" &&
+        !sig005Available
+    ) {
+
+        await typeText(
+            "[ERROR] SIG-005 has not yet been received.",
+            "output warning",
+            20
+        );
+
+        return;
+
+    }
+
+    pendingDecrypt = {
+
+        transmissionID:
+            transmissionID,
+
+        cipher:
+            cipher.toLowerCase()
+
+    };
+
+    saveState();
+
+    await typeText(
+        "[+] Transmission located: " +
+        transmissionID,
+        "output success",
+        15
+    );
+
+    await typeText(
+        "[+] From: " +
+        transmission.source,
+        "output success",
+        15
+    );
+
+    await typeText(
+        "[+] To: " +
+        transmission.destination,
+        "output success",
+        15
+    );
+
+    // Omit requested analysis header for SIG-003
+    if (transmissionID !== "SIG-003") {
+        await typeText(
+            "[+] Requested analysis: " +
+            cipher.toUpperCase(),
+            "output success",
+            15
+        );
+    }
+
+    let ciphertext = "";
+
+    if (
+        transmissionID === "SIG-001"
+    ) {
+
+        ciphertext =
+            getSIG001Ciphertext();
+
+    }
+
+    else if (
+        transmissionID === "SIG-002"
+    ) {
+
+        ciphertext =
+            getSIG002Ciphertext();
+
+    }
+
+    else if (
+        transmissionID === "SIG-003"
+    ) {
+
+        ciphertext =
+            getSIG003Ciphertext();
+
+    }
+
+    else if (
+        transmissionID === "SIG-004"
+    ) {
+
+        ciphertext =
+            getSIG004Ciphertext();
+
+    }
+
+    else if (
+        transmissionID === "SIG-005"
+    ) {
+
+        ciphertext =
+            getSIG005Ciphertext();
+
+    }
+
+    // SIG-004 is two layers. ROT13 is the second step, so it works on the
+    // letters left after number substitution — not the original numbers.
+    const sig004SecondLayer =
+        transmissionID === "SIG-004" &&
+        cipher.toLowerCase() === "rot13";
+
+    if (sig004SecondLayer) {
+        ciphertext =
+            numberCipherDecode(getSIG004Ciphertext(), 0);
+    }
+
+    await typeText(
+        sig004SecondLayer
+            ? "[+] Input (number-substitution layer already removed):"
+            : "[+] Encrypted message:",
+        "output",
+        15
+    );
+
+    await typeText(
+        ciphertext,
+        "output",
+        10
+    );
+
+    await blankLine();
+
+    /*
+       CAESAR
+    */
+
+    if (
+        cipher.toLowerCase() === "caesar"
+    ) {
+
+        await typeText(
+            "ENTER SHIFT (1-25):",
+            "output success",
+            20
+        );
+
+        return;
+
+    }
+
+    /*
+       ATBASH
+    */
+
+    if (
+        cipher.toLowerCase() === "atbash"
+    ) {
+
+        await typeText(
+            "[+] Applying reverse-alphabet substitution...",
+            "output success",
+            15
+        );
+
+        await delay(500);
+
+        await processAtbash();
+
+        return;
+
+    }
+
+    /*
+       BINARY
+    */
+
+    if (
+        cipher.toLowerCase() === "binary"
+    ) {
+
+        await typeText(
+            "[+] Applying 8-bit ASCII binary decode...",
+            "output success",
+            15
+        );
+
+        await delay(500);
+
+        await processBinaryCipher();
+
+        return;
+
+    }
+
+    /*
+       ROT13
+    */
+
+    if (
+        cipher.toLowerCase() === "rot13"
+    ) {
+
+        await typeText(
+            "[+] Applying ROT13 transformation...",
+            "output success",
+            15
+        );
+
+        await delay(500);
+
+        await processRot13();
+
+        return;
+
+    }
+
+    /*
+       NUMBER SUBSTITUTION
+    */
+
+    if (
+        cipher.toLowerCase() ===
+        "number_substitution"
+    ) {
+
+        await typeText(
+            "[+] Applying number substitution...",
+            "output success",
+            15
+        );
+
+        await delay(500);
+
+        await processNumberSubstitution();
+
+        return;
+
+    }
+
+    /*
+       VIGENERE
+    */
+
+    if (
+        cipher.toLowerCase() === "vigenere"
+    ) {
+
+        if (transmissionID !== "SIG-003") {
+
+            await typeText(
+                "[!] Vigenere is currently assigned to SIG-003.",
+                "output warning",
+                15
+            );
+
+        noteDecryptFailure();
+
+            pendingDecrypt = null;
+            saveState();
+            return;
+
+        }
+
+        await typeText(
+            "[+] Vigenere cipher selected.",
+            "output success",
+            15
+        );
+
+        await typeText(
+            "[+] Key required to continue.",
+            "output success",
+            15
+        );
+
+        await typeText(
+            "ENTER VIGENERE KEY:",
+            "output success",
+            20
+        );
+
+        saveState();
+        return;
+
+    }
+
+    await typeText(
+        "[ERROR] Decryption method not available.",
+        "output warning",
+        15
+    );
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+/* =========================================================
+   PROCESS CAESAR SHIFT
+========================================================= */
+
+async function processShift(
+    shiftInput
+) {
+
+    if (!pendingDecrypt) {
+
+        await typeText(
+            "[ERROR] No pending decryption operation.",
+            "output warning",
+            15
+        );
+
+        return;
+
+    }
+
+
+    const shift =
+        Number(
+            String(shiftInput).trim()
+        );
+
+
+    if (
+        !Number.isInteger(shift) ||
+        shift < 1 ||
+        shift > 25
+    ) {
+
+        await typeText(
+            "[ERROR] Shift must be an integer between 1 and 25.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "ENTER SHIFT (1-25):",
+            "output success",
+            15
+        );
+
+        saveState();
+
+        return;
+
+    }
+
+
+    const transmission =
+        transmissions[
+            pendingDecrypt.transmissionID
+        ];
+
+
+    let ciphertext = "";
+
+
+    if (
+        pendingDecrypt.transmissionID ===
+        "SIG-001"
+    ) {
+
+        ciphertext =
+            getSIG001Ciphertext();
+
+    }
+
+    else if (
+        pendingDecrypt.transmissionID ===
+        "SIG-002"
+    ) {
+
+        ciphertext =
+            getSIG002Ciphertext();
+
+    }
+
+
+    await typeText(
+        "[+] APPLYING SHIFT: " +
+        shift,
+        "output success",
+        15
+    );
+
+
+    await delay(300);
+
+
+    await typeText(
+        "[+] Decrypting...",
+        "output success",
+        20
+    );
+
+
+    await delay(500);
+
+
+    const decoded =
+        caesarDecrypt(
+            ciphertext,
+            shift
+        );
+
+
+    await blankLine();
+
+
+    await typeText(
+        decoded,
+        "output success",
+        12
+    );
+
+
+    await blankLine();
+
+
+    /*
+       Correct solution:
+
+       SIG-001 -> Caesar shift 17
+       SIG-002 -> Atbash
+
+       SIG-004 uses number substitution + ROT13.
+
+       Caesar attempts against other SIG messages
+       are still displayed, but are not verified.
+    */
+
+    if (
+        pendingDecrypt.transmissionID ===
+        "SIG-001" &&
+        shift === getValidationValue()
+    ) {
+
+        await typeText(
+            "[+] DECRYPTION VERIFIED",
+            "output success",
+            20
+        );
+
+        noteDecryptSuccess();
+
+        await typeText(
+            "[+] VALID SHIFT CONFIRMED",
+            "output success",
+            20
+        );
+
+        await typeText(
+            "[+] INTELLIGENCE MESSAGE VERIFIED",
+            "output success",
+            20
+        );
+
+        await typeText(
+            "[+] REPORT TO: " +
+            transmission.reportTo,
+            "output success",
+            20
+        );
+
+    }
+
+    else {
+
+        await typeText(
+            "[!] MESSAGE DECRYPTED WITH SHIFT " +
+            shift,
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[!] Verification failed. Review the transmission.",
+            "output warning",
+            15
+        );
+
+        noteDecryptFailure();
+
+        await typeText(
+            "[!] Correct intelligence has not been verified.",
+            "output warning",
+            15
+        );
+
+    }
+
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   PROCESS ATBASH
+========================================================= */
+
+async function processAtbash() {
+
+    if (!pendingDecrypt) {
+
+        await typeText(
+            "[ERROR] No pending decryption operation.",
+            "output warning",
+            15
+        );
+
+        return;
+
+    }
+
+
+    const transmission =
+        transmissions[
+            pendingDecrypt.transmissionID
+        ];
+
+
+    let ciphertext = "";
+
+
+    if (
+        pendingDecrypt.transmissionID ===
+        "SIG-001"
+    ) {
+
+        ciphertext =
+            getSIG001Ciphertext();
+
+    }
+
+    else if (
+        pendingDecrypt.transmissionID ===
+        "SIG-002"
+    ) {
+
+        ciphertext =
+            getSIG002Ciphertext();
+
+    }
+
+
+    await delay(400);
+
+
+    await typeText(
+        "[+] Decrypting...",
+        "output success",
+        20
+    );
+
+
+    await delay(600);
+
+
+    const decoded =
+        atbashTransform(
+            ciphertext
+        );
+
+
+    await blankLine();
+
+
+    await typeText(
+        decoded,
+        "output success",
+        12
+    );
+
+
+    await blankLine();
+
+
+    if (
+        pendingDecrypt.transmissionID ===
+        "SIG-002"
+    ) {
+
+        await typeText(
+            "[+] DECRYPTION VERIFIED",
+            "output success",
+            20
+        );
+
+        noteDecryptSuccess();
+
+        await typeText(
+            "[+] ATBASH SUBSTITUTION CONFIRMED",
+            "output success",
+            20
+        );
+
+        await typeText(
+            "[+] INTELLIGENCE MESSAGE VERIFIED",
+            "output success",
+            20
+        );
+
+        await typeText(
+            "[+] REPORT TO: " +
+            transmission.reportTo,
+            "output success",
+            20
+        );
+
+    }
+
+    else {
+
+        await typeText(
+            "[!] MESSAGE DECRYPTED WITH ATBASH.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[!] Verification failed. Review the transmission.",
+            "output warning",
+            15
+        );
+
+        noteDecryptFailure();
+
+    }
+
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   PROCESS BINARY CIPHER (SIG-005)
+========================================================= */
+
+async function processBinaryCipher() {
+
+    if (!pendingDecrypt) {
+
+        await typeText(
+            "[ERROR] No pending decryption operation.",
+            "output warning",
+            15
+        );
+
+        return;
+
+    }
+
+    if (
+        pendingDecrypt.transmissionID !== "SIG-005"
+    ) {
+
+        await typeText(
+            "[!] Binary substitution is only valid for SIG-005.",
+            "output warning",
+            15
+        );
+
+        noteDecryptFailure();
+
+        pendingDecrypt = null;
+        saveState();
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-005"];
+
+    await delay(400);
+
+    await typeText(
+        "[+] Decrypting...",
+        "output success",
+        20
+    );
+
+    await delay(600);
+
+    const decoded =
+        binaryCipherDecode(
+            getSIG005Ciphertext()
+        );
+
+    await blankLine();
+
+    await typeText(
+        decoded,
+        "output success",
+        10
+    );
+
+    await blankLine();
+
+    await typeText(
+        "[+] DECRYPTION VERIFIED",
+        "output success",
+        20
+    );
+
+        noteDecryptSuccess();
+
+    await typeText(
+        "[+] BINARY SUBSTITUTION CONFIRMED",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[+] INTELLIGENCE MESSAGE VERIFIED",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[+] REPORT TO: " +
+        transmission.reportTo,
+        "output success",
+        20
+    );
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   ROT13
+========================================================= */
+
+function rot13Transform(text) {
+
+    return text.replace(
+        /[A-Za-z]/g,
+        function(character) {
+
+            const code =
+                character.charCodeAt(0);
+
+            const base =
+                code <= 90
+                    ? 65
+                    : 97;
+
+            return String.fromCharCode(
+                (
+                    code -
+                    base +
+                    13
+                ) % 26 +
+                base
+            );
+
+        }
+    );
+
+}
+
+
+async function processRot13() {
+
+    if (!pendingDecrypt) {
+
+        return;
+
+    }
+
+
+    /*
+       SIG-004 uses a two-layer cipher (number substitution,
+       then a ROT13-equivalent numeric shift). A "rot13"
+       decrypt request against SIG-004 is routed to the
+       dedicated double-cipher handler instead of the
+       generic single-layer logic below.
+    */
+
+    if (
+        pendingDecrypt.transmissionID ===
+        "SIG-004"
+    ) {
+
+        await processSIG004DoubleCipher();
+
+        return;
+
+    }
+
+
+    let ciphertext = "";
+
+
+    if (
+        pendingDecrypt.transmissionID ===
+        "SIG-001"
+    ) {
+
+        ciphertext =
+            getSIG001Ciphertext();
+
+    }
+
+    else if (
+        pendingDecrypt.transmissionID ===
+        "SIG-002"
+    ) {
+
+        ciphertext =
+            getSIG002Ciphertext();
+
+    }
+
+
+    await delay(500);
+
+
+    await typeText(
+        "[+] Decrypting...",
+        "output success",
+        20
+    );
+
+
+    await delay(500);
+
+
+    await blankLine();
+
+
+    await typeText(
+        rot13Transform(ciphertext),
+        "output success",
+        12
+    );
+
+
+    await blankLine();
+
+
+    await typeText(
+        "[!] MESSAGE DECRYPTED WITH ROT13.",
+        "output warning",
+        15
+    );
+
+
+    await typeText(
+        "[!] Verification failed. Review the transmission.",
+        "output warning",
+        15
+    );
+
+        noteDecryptFailure();
+
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   NUMBER SUBSTITUTION
+========================================================= */
+
+async function processNumberSubstitution() {
+
+    if (!pendingDecrypt) {
+        return;
+    }
+
+    if (
+        pendingDecrypt.transmissionID !== "SIG-004"
+    ) {
+        await typeText(
+            "[!] Number substitution is only valid for SIG-004.",
+            "output warning",
+            15
+        );
+
+        noteDecryptFailure();
+
+        pendingDecrypt = null;
+        saveState();
+        return;
+    }
+
+    /*
+       SIG-004: applying the standard, unshifted A=1...Z=26
+       mapping to the transmission is a valid first step, but
+       it only removes ONE of the two cipher layers. The
+       result will not be readable English - that is the
+       hint that a second cipher is stacked on top.
+    */
+
+    await typeText(
+        "[+] Applying standard letter-number mapping (A=1 ... Z=26)...",
+        "output success",
+        15
+    );
+
+    await delay(500);
+
+    const sig004Intermediate =
+        numberCipherDecode(
+            getSIG004Ciphertext(),
+            0
+        );
+
+    await blankLine();
+
+    await typeText(
+        sig004Intermediate,
+        "output success",
+        6
+    );
+
+    await blankLine();
+
+    await typeText(
+        "[!] Output does not resemble valid English text.",
+        "output warning",
+        15
+    );
+
+    await typeText(
+        "[!] A second cipher layer is suspected. Try: decrypt SIG-004 rot13",
+        "output warning",
+        15
+    );
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   PROCESS SIG-004 DOUBLE CIPHER (NUMBER SUB + ROT13)
+========================================================= */
+
+async function processSIG004DoubleCipher() {
+
+    if (!pendingDecrypt) {
+
+        await typeText(
+            "[ERROR] No pending decryption operation.",
+            "output warning",
+            15
+        );
+
+        return;
+
+    }
+
+    const transmission =
+        transmissions["SIG-004"];
+
+    // Input is the letter text recovered by number substitution
+    // (already shown above), so only the ROT13 layer is applied here.
+    const sig004Intermediate =
+        numberCipherDecode(
+            getSIG004Ciphertext(),
+            0
+        );
+
+    await delay(500);
+
+    const decoded =
+        rot13Transform(
+            sig004Intermediate
+        );
+
+    await blankLine();
+
+    await typeText(
+        decoded,
+        "output success",
+        6
+    );
+
+    await blankLine();
+
+    await typeText(
+        "[+] DECRYPTION VERIFIED",
+        "output success",
+        20
+    );
+
+        noteDecryptSuccess();
+
+    await typeText(
+        "[+] DOUBLE-LAYER CIPHER CONFIRMED (NUMBER SUBSTITUTION + ROT13)",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[+] INTELLIGENCE MESSAGE VERIFIED",
+        "output success",
+        20
+    );
+
+    await typeText(
+        "[+] REPORT TO: " +
+        transmission.reportTo,
+        "output success",
+        20
+    );
+
+    pendingDecrypt = null;
+
+    saveState();
+
+}
+
+/* =========================================================
+   PROCESS VIGENERE
+========================================================= */
+
+async function processVigenere(keyInput) {
+
+    if (!pendingDecrypt) {
+        await typeText(
+            "[ERROR] No pending decryption operation.",
+            "output warning",
+            15
+        );
+        return;
+    }
+
+    if (pendingDecrypt.transmissionID !== "SIG-003") {
+        await typeText(
+            "[ERROR] Vigenere is only valid for SIG-003.",
+            "output warning",
+            15
+        );
+
+        noteDecryptFailure();
+
+        pendingDecrypt = null;
+        saveState();
+        return;
+    }
+
+    const key =
+        String(keyInput)
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z]/g, "");
+
+    if (!key) {
+        await typeText(
+            "[ERROR] Vigenere key cannot be empty.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "ENTER VIGENERE KEY:",
+            "output success",
+            20
+        );
+        return;
+    }
+
+    // 1. Key accepted and decryption start
+    await typeText("[+] KEY ACCEPTED: " + key, "output success", 15);
+    await delay(400);
+    await typeText("[+] Decrypting SIG-003...", "output success", 20);
+    await delay(700);
+    await blankLine();
+
+    // 2. HEADER SECTION (Requested analysis line removed)
+    await typeText("[+] From: CENTRAL MILITARY COMMISSION — STRATEGIC OPERATIONS DIRECTORATE", "output info", 10);
+    await typeText("[+] To: COMMANDER OF THE PLA AIR FORCE", "output info", 10);
+    await typeText("[+] Decrypted message:", "output success", 10);
+    await blankLine();
+
+    // Perform Vigenere decryption operation
+    const decoded =
+        vigenereTransform(
+            getSIG003Ciphertext(),
+            key,
+            true
+        );
+
+    // 3. Decrypted message body
+    await typeText(
+        decoded,
+        "output success",
+        4
+    );
+
+    await blankLine();
+
+    // 4. Verification check & status output
+    if (key === sig003VigenereKey) {
+
+        await typeText(
+            "[+] DECRYPTION VERIFIED",
+            "output success",
+            20
+        );
+
+        noteDecryptSuccess();
+
+        await typeText(
+            "[+] VIGENERE KEY CONFIRMED",
+            "output success",
+            20
+        );
+
+        await typeText(
+            "[+] INTELLIGENCE MESSAGE VERIFIED",
+            "output success",
+            20
+        );
+
+        await typeText(
+            "[+] REPORT TO: " +
+            transmissions["SIG-003"].reportTo,
+            "output success",
+            20
+        );
+
+    } else {
+
+        await typeText(
+            "[!] MESSAGE DECRYPTED WITH SUPPLIED KEY.",
+            "output warning",
+            15
+        );
+
+        await typeText(
+            "[!] Verification failed. Review the Vigenere key.",
+            "output warning",
+            15
+        );
+
+        noteDecryptFailure();
+
+    }
+
+    pendingDecrypt = null;
+    saveState();
+
+}
+
+/* =========================================================
+   STARTUP
+========================================================= */
+
+async function startupSequence() {
+
+    refreshDOMReferences();
+
+    input.disabled = true;
+
+
+    await typeCommand(
+        "system_check",
+        45
+    );
+
+
+    await delay(300);
+
+
+    await typeText(
+        "Initializing secure terminal...",
+        "output",
+        20
+    );
+
+
+    await delay(400);
+
+
+    await typeText(
+        "[OK] Terminal initialized",
+        "output success",
+        20
+    );
+
+
+    await delay(300);
+
+
+    await typeText(
+        "[OK] Secure connection established",
+        "output success",
+        20
+    );
+
+
+    await delay(300);
+
+
+    await typeText(
+        "[OK] Authentication system online",
+        "output success",
+        20
+    );
+
+
+    await delay(600);
+
+
+    await blankLine();
+
+
+    await typeCommand(
+        "status",
+        45
+    );
+
+
+    await delay(250);
+
+
+    await typeText(
+        "SYSTEM STATUS",
+        "output",
+        20
+    );
+
+
+    await typeText(
+        "------------------------------",
+        "output",
+        8
+    );
+
+
+    await typeText(
+        "NODE       : CYBER-01",
+        "output",
+        15
+    );
+
+
+    await typeText(
+        "NETWORK    : SECURE",
+        "output",
+        15
+    );
+
+
+    await typeText(
+        "CONNECTION : ACTIVE",
+        "output",
+        15
+    );
+
+
+    await typeText(
+        "ACCESS     : AUTHORIZED",
+        "output",
+        15
+    );
+
+
+    await delay(600);
+
+
+    await blankLine();
+
+
+    await typeCommand(
+        "help",
+        45
+    );
+
+
+    await delay(250);
+
+
+    await typeText(
+        "Available commands:",
+        "output",
+        20
+    );
+
+
+    await typeText(
+        "  help       - Display available commands",
+        "output",
+        10
+    );
+
+
+    await typeText(
+        "  status     - Display system status",
+        "output",
+        10
+    );
+
+
+    await typeText(
+        "  clear      - Clear terminal",
+        "output",
+        10
+    );
+
+
+    await typeText(
+        "  whoami     - Display current user",
+        "output",
+        10
+    );
+
+
+    await typeText(
+        "  ls         - List SIGINT tools",
+        "output",
+        10
+    );
+
+
+    await typeText(
+        "  cat        - Display reference or SIGINT data",
+        "output",
+        10
+    );
+
+    await typeText(
+        "               cat <cipher>  explain a cipher    e.g. cat caesar",
+        "output dim",
+        10
+    );
+
+    await typeText(
+        "               cat <SIG-ID>  view a transmission e.g. cat SIG-001",
+        "output dim",
+        10
+    );
+
+    await typeText(
+        "               (type ls for the list of cipher names)",
+        "output dim",
+        10
+    );
+
+
+    await typeText(
+        "  decrypt    - Analyze a transmission",
+        "output",
+        10
+    );
+
+
+    await typeText(
+        "  exit       - Exit an active decryption sequence",
+        "output",
+        10
+    );
+
+    await typeText(
+        "  ping       - Message all Intel stations  e.g. ping INTEL \"text\"",
+        "output",
+        10
+    );
+
+
+    await delay(500);
+
+
+    startupComplete = true;
+
+    saveState();
+
+
+    refreshDOMReferences();
+
+    input.disabled = false;
+
+    input.focus();
+
+    scrollTerminal();
+
+}
+
+
+/* =========================================================
+   COMMAND PROCESSING
+========================================================= */
+
+/* =========================================================
+   BRUTE-FORCE LOCKOUT
+   3 wrong answers in a row (wrong shift / key, or a cipher that
+   doesn't fit the transmission) cuts the connection for 10 s.
+   The unlock time is kept in localStorage so a page refresh
+   can't skip it. Any verified decrypt resets the count.
+========================================================= */
+
+const LOCK_KEY = "JTF_CYBER_LOCK_UNTIL";
+const LOCK_MAX_FAILS = 3;
+const LOCK_MS = 10 * 1000;
+
+let decryptFailStreak = 0;
+
+function noteDecryptFailure() {
+    decryptFailStreak++;
+}
+
+function noteDecryptSuccess() {
+    decryptFailStreak = 0;
+}
+
+function lockRemaining() {
+    let until = 0;
+    try { until = Number(localStorage.getItem(LOCK_KEY)) || 0; } catch (e) {}
+    return Math.max(0, until - Date.now());
+}
+
+async function runReconnect() {
+
+    const line = await typeText("Attempting to reconnect", "output warning", 15);
+    const end = Date.now() + lockRemaining();
+    let dots = 0;
+
+    while (Date.now() < end) {
+        dots = (dots + 1) % 4;
+        line.textContent = "Attempting to reconnect" + ".".repeat(dots);
+        scrollTerminal();
+        await delay(400);
+    }
+
+    line.textContent = "Attempting to reconnect...";
+    try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
+
+    await typeText("[+] Connection re-established. SIGINT server online.", "output success", 15);
+
+}
+
+async function maybeLockout() {
+
+    if (decryptFailStreak < LOCK_MAX_FAILS) return;
+
+    decryptFailStreak = 0;
+    pendingDecrypt = null;   // the open decrypt is dropped — start it again after reconnecting
+    try { localStorage.setItem(LOCK_KEY, String(Date.now() + LOCK_MS)); } catch (e) {}
+
+    await blankLine();
+    await typeText("!!! INTRUSION COUNTERMEASURE TRIGGERED !!!", "alert", 25);
+    await typeText("[!] " + LOCK_MAX_FAILS + " consecutive failed decryption attempts. Brute-force pattern detected.", "output warning", 10);
+    await typeText("[!] Connection to SIGINT server severed.", "output warning", 10);
+    await blankLine();
+    await typeText(">> UNKNOWN SOURCE: PLA CYBERSPACE FORCE <<", "pla-intrude", 25);
+    await typeText("我们在看着你。", "pla-intrude", 180);
+    await typeText("GIT GUD, SCRIPT KIDDIE.", "pla-intrude", 70);
+    await blankLine();
+
+    await runReconnect();
+
+}
+
+
+async function handleCommand(
+    commandInput
+) {
+
+    if (
+        !commandInput ||
+        commandInput.disabled ||
+        alertDisplaying
+    ) {
+
+        return;
+
+    }
+
+
+    const command =
+        commandInput.value.trim();
+
+
+    if (!command) {
+
+        return;
+
+    }
+
+
+    commandInput.value = "";
+
+    commandInput.disabled = true;
+
+
+    await typeCommand(
+        command,
+        30
+    );
+
+
+    await delay(100);
+
+
+    if (lockRemaining() > 0) {
+
+        await runReconnect();
+
+        refreshDOMReferences();
+        input.disabled = alertDisplaying;
+        if (!alertDisplaying) input.focus();
+        saveState();
+        return;
+
+    }
+
+
+    /*
+       =====================================================
+       PENDING CAESAR OPERATION
+       =====================================================
+    */
+
+    if (pendingDecrypt) {
+
+        if (
+            command.trim().toLowerCase() === "exit"
+        ) {
+
+            await typeText(
+                "[!] Decryption sequence terminated by analyst.",
+                "output warning",
+                15
+            );
+
+            await typeText(
+                "[!] Transmission marked INCOMPLETE. Type decrypt <SIGINT> to retry.",
+                "output warning",
+                15
+            );
+
+            pendingDecrypt = null;
+
+        } else if (
+            pendingDecrypt.cipher ===
+            "caesar"
+        ) {
+
+            await processShift(
+                command
+            );
+
+        }
+
+        else if (
+            pendingDecrypt.cipher ===
+            "vigenere"
+        ) {
+
+            await processVigenere(
+                command
+            );
+
+        }
+
+        else {
+
+            await typeText(
+                "[ERROR] Unexpected decryption state.",
+                "output warning",
+                15
+            );
+
+            pendingDecrypt = null;
+
+        }
+
+
+        await maybeLockout();
+
+        refreshDOMReferences();
+
+        input.disabled =
+            alertDisplaying;
+
+        if (!alertDisplaying) {
+
+            input.focus();
+
+        }
+
+        saveState();
+
+        return;
+
+    }
+
+
+    const parts =
+        command.split(/\s+/);
+
+
+    const baseCommand =
+        parts[0].toLowerCase();
+
+
+    /* =================================================
+       EXERCISE RESTART
+    ================================================= */
+
+    if (
+        baseCommand ===
+        "exercise_restart"
+    ) {
+
+        if (window.__JTF_ROLE === 'follower') {
+
+            await typeText(
+                "[!] FOLLOWER terminal cannot restart the exercise.",
+                "output warning",
+                15
+            );
+
+            await typeText(
+                "[*] Only the LEAD terminal controls start / restart.",
+                "output dim",
+                12
+            );
+
+            refreshDOMReferences();
+            input.disabled = false;
+            input.focus();
+
+            return;
+
+        }
+
+        await exerciseRestart();
+
+        return;
+
+    }
+
+
+    /* =================================================
+       SETROLE  (change this station's role)
+    ================================================= */
+
+    if (
+        baseCommand ===
+        "setrole"
+    ) {
+
+        await typeText(
+            "[*] Clearing station role — reloading to role picker...",
+            "output warning",
+            15
+        );
+
+        try { localStorage.removeItem("JTF_CYBER_ROLE"); } catch (e) {}
+
+        await delay(600);
+
+        location.reload();
+
+        return;
+
+    }
+
+
+    /* =================================================
+       PING — text message to every Intel station
+       Usage: ping INTEL "message text"
+    ================================================= */
+
+    if (
+        baseCommand ===
+        "ping"
+    ) {
+
+        const m =
+            command.match(/^\s*ping\s+(\S+)\s*([\s\S]*)$/i);
+
+        const target =
+            m ? m[1].toLowerCase() : "";
+
+        let text =
+            m ? m[2].trim() : "";
+
+        // Quotes are optional — strip a matching pair if present
+        if (/^(["'“]).*(["'”])$/.test(text)) {
+            text = text.slice(1, -1).trim();
+        }
+
+        if (target !== "intel" || !text) {
+
+            await typeText(
+                "[ERROR] Usage: ping INTEL \"message\"",
+                "output warning",
+                15
+            );
+
+            await typeText(
+                "[*] Example: ping INTEL \"SIG-002 decoded - Kadena is a priority target\"",
+                "output dim",
+                12
+            );
+
+        }
+
+        else if (!window.JTF_MSG) {
+
+            await typeText(
+                "[ERROR] Messaging unavailable on this terminal.",
+                "output warning",
+                15
+            );
+
+        }
+
+        else {
+
+            const from =
+                window.__JTF_ROLE === 'follower'
+                    ? "CYBER (FOLLOWER)"
+                    : "CYBER (LEAD)";
+
+            window.JTF_MSG.send(text, from);
+
+            await typeText(
+                "[+] Message sent to INTEL (all stations):",
+                "output success",
+                15
+            );
+
+            await typeText(
+                "    \"" + text + "\"",
+                "output",
+                10
+            );
+
+        }
+
+    }
+
+
+    /* =================================================
+       HELP
+    ================================================= */
+
+    else if (
+        baseCommand === "help"
+    ) {
+
+        await typeText(
+            "Available commands:",
+            "output",
+            15
+        );
+
+        await typeText(
+            "  help       - Display available commands",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  status     - Display system status",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  clear      - Clear terminal",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  whoami     - Display current user",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  ls         - List SIGINT tools",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  cat        - Display reference or SIGINT data",
+            "output",
+            8
+        );
+
+        await typeText(
+            "               cat <cipher>  explain a cipher    e.g. cat caesar",
+            "output dim",
+            8
+        );
+
+        await typeText(
+            "               cat <SIG-ID>  view a transmission e.g. cat SIG-001",
+            "output dim",
+            8
+        );
+
+        await typeText(
+            "               (type ls for the list of cipher names)",
+            "output dim",
+            8
+        );
+
+        await typeText(
+            "  decrypt <ID> <cipher> - Analyze transmission",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  exit       - Exit an active decryption sequence",
+            "output",
+            8
+        );
+
+        await typeText(
+            "  ping       - Message all Intel stations  e.g. ping INTEL \"text\"",
+            "output",
+            8
+        );
+
+    }
+
+
+    /* =================================================
+       STATUS
+    ================================================= */
+
+    else if (
+        baseCommand === "status"
+    ) {
+
+        await typeText(
+            "SYSTEM STATUS",
+            "output",
+            15
+        );
+
+        await typeText(
+            "------------------------------",
+            "output",
+            8
+        );
+
+        await typeText(
+            "NODE       : CYBER-01",
+            "output",
+            12
+        );
+
+        await typeText(
+            "NETWORK    : SECURE",
+            "output",
+            12
+        );
+
+        await typeText(
+            "CONNECTION : ACTIVE",
+            "output",
+            12
+        );
+
+        await typeText(
+            "ACCESS     : AUTHORIZED",
+            "output",
+            12
+        );
+
+    }
+
+
+    /* =================================================
+       WHOAMI
+    ================================================= */
+
+    else if (
+        baseCommand === "whoami"
+    ) {
+
+        await typeText(
+            "cyber.operator",
+            "output",
+            20
+        );
+
+    }
+
+
+    /* =================================================
+       LS
+    ================================================= */
+
+    else if (
+        baseCommand === "ls"
+    ) {
+
+        await typeText(
+            "caesar",
+            "output",
+            15
+        );
+
+        await typeText(
+            "atbash",
+            "output",
+            15
+        );
+
+        await typeText(
+            "rot13",
+            "output",
+            15
+        );
+
+        await typeText(
+            "number_substitution",
+            "output",
+            15
+        );
+
+        await typeText(
+            "vigenere",
+            "output",
+            15
+        );
+
+        await typeText(
+            "binary",
+            "output",
+            15
+        );
+
+    }
+
+
+    /* =================================================
+       CAT
+    ================================================= */
+
+    else if (
+        baseCommand === "cat"
+    ) {
+
+        const target =
+            parts[1]
+                ? parts[1].toLowerCase()
+                : "";
+
+
+        if (
+            target === "sig-001"
+        ) {
+
+            await showSIG001();
+
+        }
+
+        else if (
+            target === "sig-002"
+        ) {
+
+            await showSIG002();
+
+        }
+
+        else if (
+            target === "sig-003"
+        ) {
+
+            await showSIG003();
+
+        }
+
+        else if (
+            target === "sig-004"
+        ) {
+
+            await showSIG004();
+
+        }
+
+        else if (
+            target === "sig-005"
+        ) {
+
+            await showSIG005();
+
+        }
+
+        else if (
+            target === "caesar"
+        ) {
+
+            await showCaesarReference();
+
+        }
+
+        else if (
+            target === "atbash"
+        ) {
+
+            await showAtbashReference();
+
+        }
+
+        else if (
+            target === "rot13"
+        ) {
+
+            await showRot13Reference();
+
+        }
+
+        else if (
+            target ===
+            "number_substitution"
+        ) {
+
+            await typeText(
+                "NUMBER SUBSTITUTION REFERENCE",
+                "output success",
+                15
+            );
+
+            await typeText(
+                "1=A  2=B  3=C  4=D  5=E  6=F  7=G  8=H  9=I  10=J  11=K  12=L  13=M",
+                "output",
+                8
+            );
+
+            await typeText(
+                "14=N  15=O  16=P  17=Q  18=R  19=S  20=T  21=U  22=V  23=W  24=X  25=Y  26=Z",
+                "output",
+                8
+            );
+
+            await typeText(
+                "Numbers are separated by hyphens. Spaces separate words. Blank lines separate paragraphs.",
+                "output",
+                8
+            );
+
+            await typeText(
+                "Example: 20-1-9-23-1-14 = TAIWAN",
+                "output success",
+                10
+            );
+
+        }
+
+        else if (
+            target ===
+            "vigenere"
+        ) {
+
+            await showVigenere();
+
+        }
+
+        else if (
+            target === "binary"
+        ) {
+
+            await typeText(
+                "8-BIT ASCII BINARY REFERENCE",
+                "output success",
+                15
+            );
+
+            await typeText(
+                "WHAT IT IS: Every character (letters, digits, spaces, punctuation) is stored as its ASCII number — the standard code computers use. That number is written as 8 binary digits (a \"byte\"). One byte = one character.",
+                "output",
+                5
+            );
+
+            await typeText(
+                "HOW TO READ A BYTE: Each of the 8 positions is worth, left to right: 128  64  32  16  8  4  2  1. Add up the positions that show a 1. That total is the ASCII number. Then look the number up on an ASCII table to get the character.",
+                "output",
+                5
+            );
+
+            await typeText(
+                "WORKED EXAMPLE: 01001011  ->  the 1s sit under 64 + 8 + 2 + 1 = 75.  ASCII 75 = the letter K.",
+                "output",
+                5
+            );
+
+            await typeText(
+                "HANDY NUMBER RANGES ON THE ASCII TABLE:",
+                "output",
+                6
+            );
+            await typeText(
+                "  Capital letters A-Z = 65 to 90   (A=65=01000001, Z=90=01011010)",
+                "output",
+                8
+            );
+            await typeText(
+                "  Digits 0-9          = 48 to 57   (0=48=00110000, 9=57=00111001)",
+                "output",
+                8
+            );
+            await typeText(
+                "  space = 32 = 00100000   hyphen(-) = 45 = 00101101   comma(,) = 44 = 00101100",
+                "output",
+                8
+            );
+
+            await typeText(
+                "FORMAT: Bytes are separated by single spaces. Decode one byte at a time, left to right, to spell out the message.",
+                "output",
+                6
+            );
+
+            await typeText(
+                "FULL EXAMPLE:",
+                "output success",
+                8
+            );
+            await typeText(
+                "  01010100 01000001 01001001 01010111 01000001 01001110",
+                "output",
+                8
+            );
+            await typeText(
+                "  84=T  65=A  73=I  87=W  65=A  78=N   ->   TAIWAN",
+                "output success",
+                10
+            );
+
+        }
+
+        else {
+
+            await typeText(
+                "[ERROR] Reference not found.",
+                "output warning",
+                15
+            );
+
+        }
+
+    }
+
+
+    /* =================================================
+       DECRYPT
+    ================================================= */
+
+    else if (
+        baseCommand === "decrypt"
+    ) {
+
+        const transmissionID =
+            parts[1]
+                ? parts[1].toUpperCase()
+                : "";
+
+
+        const cipher =
+            parts[2]
+                ? parts[2].toLowerCase()
+                : "";
+
+
+        if (
+            !transmissionID ||
+            !cipher
+        ) {
+
+            await typeText(
+                "Usage: decrypt <SIG-ID> <cipher>",
+                "output warning",
+                15
+            );
+
+        }
+
+        else {
+
+            await startDecrypt(
+                transmissionID,
+                cipher
+            );
+
+        }
+
+    }
+
+
+    /* =================================================
+       CLEAR
+    ================================================= */
+
+    else if (
+        baseCommand === "clear"
+    ) {
+
+        refreshDOMReferences();
+
+        document
+            .querySelectorAll(
+                "#terminal > *:not(.input-line)"
+            )
+            .forEach(
+                element =>
+                    element.remove()
+            );
+
+        saveState();
+
+    }
+
+
+    /* =================================================
+       UNKNOWN COMMAND
+    ================================================= */
+
+    else {
+
+        await typeText(
+            "Command not found: " +
+            command,
+            "output warning",
+            15
+        );
+
+        await typeText(
+            'Type "help" for available commands.',
+            "output dim",
+            12
+        );
+
+    }
+
+
+    await maybeLockout();
+
+    scrollTerminal();
+
+
+    refreshDOMReferences();
+
+    input.disabled =
+        alertDisplaying;
+
+    if (!alertDisplaying) {
+
+        input.focus();
+
+    }
+
+
+    saveState();
+
+}
+
+
+/* =========================================================
+   COMMAND LISTENER
+========================================================= */
+
+function attachInputListener() {
+
+    refreshDOMReferences();
+
+    if (!terminal) {
+
+        return;
+
+    }
+
+    if (
+        terminal.dataset.listenerAttached ===
+        "true"
+    ) {
+
+        return;
+
+    }
+
+    terminal.dataset.listenerAttached =
+        "true";
+
+
+    terminal.addEventListener(
+        "keydown",
+        async function(event) {
+
+            if (
+                event.key !== "Enter"
+            ) {
+
+                return;
+
+            }
+
+
+            const target =
+                event.target;
+
+
+            if (
+                !target ||
+                target.id !== "commandInput"
+            ) {
+
+                return;
+
+            }
+
+
+            if (
+                target.disabled ||
+                alertDisplaying
+            ) {
+
+                return;
+
+            }
+
+
+            event.preventDefault();
+
+            event.stopPropagation();
+
+
+            await handleCommand(
+                target
+            );
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   TRANSMISSION TIMERS
+========================================================= */
+
+function initializeTransmissionTimers() {
+
+    const now =
+        Date.now();
+
+
+    /*
+       SIG-001 is released five minutes after
+       terminal initialization.
+    */
+
+    if (!sig001ReleaseTime) {
+
+        sig001ReleaseTime =
+            now +
+            (5 * 60 * 1000);
+
+    }
+
+
+    /*
+       SIG-002 is exactly twelve minutes after SIG-001.
+    */
+
+    if (!sig002ReleaseTime) {
+
+        sig002ReleaseTime =
+            sig001ReleaseTime +
+            (12 * 60 * 1000);
+
+    }
+
+
+    /*
+       SIG-003 is exactly fifteen minutes after SIG-002.
+    */
+
+    if (!sig003ReleaseTime) {
+
+        sig003ReleaseTime =
+            sig002ReleaseTime +
+            (15 * 60 * 1000);
+
+    }
+
+
+    /*
+       SIG-004 is exactly eleven minutes after SIG-003.
+    */
+
+    if (!sig004ReleaseTime) {
+
+        sig004ReleaseTime =
+            sig003ReleaseTime +
+            (11 * 60 * 1000);
+
+    }
+
+
+    /*
+       SIG-005 is exactly eight minutes after SIG-004.
+    */
+
+    if (!sig005ReleaseTime) {
+
+        sig005ReleaseTime =
+            sig004ReleaseTime +
+            (8 * 60 * 1000);
+
+    }
+
+
+    saveState();
+
+    checkTransmissionTimers();
+
+}
+
+
+/* =========================================================
+   CHECK TRANSMISSION TIMERS
+========================================================= */
+
+function checkTransmissionTimers() {
+
+    const now =
+        Date.now();
+
+
+    /*
+       SIG-001 releases first.
+    */
+
+    if (
+        !sig001Available &&
+        sig001ReleaseTime &&
+        now >= sig001ReleaseTime
+    ) {
+
+        releaseSIG001();
+
+    }
+
+
+    /*
+       SIG-002 can NEVER release until SIG-001
+       has already been released.
+    */
+
+    if (
+        !sig002Available &&
+        sig001Available &&
+        sig002ReleaseTime &&
+        now >= sig002ReleaseTime
+    ) {
+
+        releaseSIG002();
+
+    }
+
+
+    /*
+       SIG-003 can NEVER release before SIG-002.
+    */
+
+    if (
+        !sig003Available &&
+        sig002Available &&
+        sig003ReleaseTime &&
+        now >= sig003ReleaseTime
+    ) {
+
+        releaseSIG003();
+
+    }
+
+
+    /*
+       SIG-004 can NEVER release before SIG-003.
+    */
+
+    if (
+        !sig004Available &&
+        sig003Available &&
+        sig004ReleaseTime &&
+        now >= sig004ReleaseTime
+    ) {
+
+        releaseSIG004();
+
+    }
+
+
+    /*
+       SIG-005 can NEVER release before SIG-004.
+    */
+
+    if (
+        !sig005Available &&
+        sig004Available &&
+        sig005ReleaseTime &&
+        now >= sig005ReleaseTime
+    ) {
+
+        releaseSIG005();
+
+    }
+
+}
+
+
+/* =========================================================
+   RELEASE SIG-001
+========================================================= */
+
+function releaseSIG001() {
+
+    if (sig001Available) {
+
+        return;
+
+    }
+
+
+    sig001Available = true;
+
+    saveState();
+
+
+    if (!sig001AlertShown) {
+
+        queueTransmissionAlert(
+            "SIG-001"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   RELEASE SIG-002
+========================================================= */
+
+function releaseSIG002() {
+
+    /*
+       SIG-002 may NEVER release before SIG-001.
+    */
+
+    if (
+        sig002Available ||
+        !sig001Available
+    ) {
+
+        return;
+
+    }
+
+
+    sig002Available = true;
+
+    saveState();
+
+
+    if (!sig002AlertShown) {
+
+        queueTransmissionAlert(
+            "SIG-002"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   RELEASE SIG-003
+========================================================= */
+
+function releaseSIG003() {
+
+    /*
+       SIG-003 may NEVER release before SIG-002.
+    */
+
+    if (
+        sig003Available ||
+        !sig002Available
+    ) {
+
+        return;
+
+    }
+
+
+    sig003Available = true;
+
+    saveState();
+
+
+    if (!sig003AlertShown) {
+
+        queueTransmissionAlert(
+            "SIG-003"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   RELEASE SIG-004
+========================================================= */
+
+function releaseSIG004() {
+
+    /*
+       SIG-004 may NEVER release before SIG-003.
+    */
+
+    if (
+        sig004Available ||
+        !sig003Available
+    ) {
+
+        return;
+
+    }
+
+
+    sig004Available = true;
+
+    saveState();
+
+
+    if (!sig004AlertShown) {
+
+        queueTransmissionAlert(
+            "SIG-004"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   RELEASE SIG-005
+========================================================= */
+
+function releaseSIG005() {
+
+    /*
+       SIG-005 may NEVER release before SIG-004.
+    */
+
+    if (
+        sig005Available ||
+        !sig004Available
+    ) {
+
+        return;
+
+    }
+
+
+    sig005Available = true;
+
+    saveState();
+
+
+    if (!sig005AlertShown) {
+
+        queueTransmissionAlert(
+            "SIG-005"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   TIMER LOOP
+========================================================= */
+
+let transmissionTimerInterval =
+    null;
+
+
+function startTransmissionTimerLoop() {
+
+    if (
+        transmissionTimerInterval !==
+        null
+    ) {
+
+        clearInterval(
+            transmissionTimerInterval
+        );
+
+    }
+
+
+    transmissionTimerInterval =
+        setInterval(
+            checkTransmissionTimers,
+            1000
+        );
+
+}
+
+
+/* =========================================================
+   INCOMPLETE STARTUP RESET
+========================================================= */
+
+function resetIncompleteStartup() {
+
+    refreshDOMReferences();
+
+
+    document
+        .querySelectorAll(
+            "#terminal > *:not(.input-line)"
+        )
+        .forEach(
+            element =>
+                element.remove()
+        );
+
+
+    pendingDecrypt = null;
+
+
+    refreshDOMReferences();
+
+}
+
+
+/* =========================================================
+   EXERCISE RESTART
+========================================================= */
+
+async function exerciseRestart() {
+
+    await typeText(
+        "[*] Restoring terminal to initial exercise state...",
+        "output warning",
+        15
+    );
+
+
+    await delay(500);
+
+
+    /*
+       Stop the transmission timer immediately.
+    */
+
+    if (
+        transmissionTimerInterval !==
+        null
+    ) {
+
+        clearInterval(
+            transmissionTimerInterval
+        );
+
+        transmissionTimerInterval = null;
+
+    }
+
+
+    /*
+       Remove the saved state.
+    */
+
+    localStorage.removeItem(
+        STORAGE_KEY
+    );
+
+    // Clear the Cyber → Intel message log for every station
+    if (window.JTF_MSG) window.JTF_MSG.clear();
+
+
+    /*
+       Reset all exercise variables.
+    */
+
+    sig001Available = false;
+
+    sig002Available = false;
+
+    sig003Available = false;
+
+    sig004Available = false;
+
+    sig005Available = false;
+
+    sig001AlertShown = false;
+
+    sig002AlertShown = false;
+
+    sig003AlertShown = false;
+
+    sig004AlertShown = false;
+
+    sig005AlertShown = false;
+
+    sig001ReleaseTime = null;
+
+    sig002ReleaseTime = null;
+
+    sig003ReleaseTime = null;
+
+    sig004ReleaseTime = null;
+
+    sig005ReleaseTime = null;
+
+    pendingDecrypt = null;
+
+    startupComplete = false;
+
+
+    refreshDOMReferences();
+
+
+    /*
+       Clear visible terminal output.
+    */
+
+    document
+        .querySelectorAll(
+            "#terminal > *:not(.input-line)"
+        )
+        .forEach(
+            element =>
+                element.remove()
+        );
+
+
+    await typeText(
+        "[OK] Exercise state cleared.",
+        "output success",
+        15
+    );
+
+
+    await typeText(
+        "[*] Restarting terminal...",
+        "output",
+        15
+    );
+
+
+    await delay(700);
+
+
+    /*
+       Signal Intel.html to reset via shared localStorage.
+       The storage event fires instantly in any other open tab.
+    */
+
+    localStorage.setItem(
+        "JTF_EXERCISE_RESTART_SIGNAL_LITE",
+        Date.now().toString()
+    );
+
+
+    /*
+       Reload the page.
+
+       Because localStorage was already removed,
+       the terminal starts as a completely fresh
+       exercise. Small delay lets the cloud-sync
+       write reach Firebase before we reload.
+    */
+
+    await delay(600);
+
+    location.reload();
+
+}
+
+
+/* =========================================================
+   INITIALIZE TERMINAL
+========================================================= */
+
+async function initializeTerminal() {
+
+    if (window.__JTF_ROLE === 'follower') {
+
+        await initializeFollower();
+
+        return;
+
+    }
+
+    const restored =
+        restoreState();
+
+
+    refreshDOMReferences();
+
+
+    attachInputListener();
+
+
+    /*
+       Existing completed exercise.
+    */
+
+    if (
+        restored &&
+        startupComplete
+    ) {
+
+        input.disabled =
+            false;
+
+        input.focus();
+
+
+        initializeTransmissionTimers();
+
+        startTransmissionTimerLoop();
+
+        scrollTerminal();
+
+        return;
+
+    }
+
+
+    /*
+       Previous startup was interrupted.
+    */
+
+    if (
+        restored &&
+        !startupComplete
+    ) {
+
+        resetIncompleteStartup();
+
+    }
+
+
+    /*
+       Completely new exercise.
+    */
+
+    if (!restored) {
+
+        // Fresh exercise — drop any messages left from a previous run
+        if (window.JTF_MSG) window.JTF_MSG.clear();
+
+        sig001ReleaseTime =
+            Date.now() +
+            (5 * 60 * 1000);
+
+
+        sig002ReleaseTime =
+            sig001ReleaseTime +
+            (12 * 60 * 1000);
+
+
+        sig003ReleaseTime =
+            sig002ReleaseTime +
+            (15 * 60 * 1000);
+
+
+        sig004ReleaseTime =
+            sig003ReleaseTime +
+            (11 * 60 * 1000);
+
+
+        sig005ReleaseTime =
+            sig004ReleaseTime +
+            (8 * 60 * 1000);
+
+
+        saveState();
+
+    }
+
+
+    await startupSequence();
+
+
+    refreshDOMReferences();
+
+    input.disabled =
+        false;
+
+    input.focus();
+
+
+    initializeTransmissionTimers();
+
+    startTransmissionTimerLoop();
+
+}
+
+
+/* =========================================================
+   FOLLOWER MODE
+   Shares the LEAD's clock (read from the synced state) and
+   runs the same transmission loop, so SIGINTs appear on all
+   terminals at the same time. The operator can still cat and
+   decrypt locally. Followers never write the shared clock and
+   cannot start/restart the exercise.
+========================================================= */
+
+let followerClockApplied = false;
+
+function applyLeadClock() {
+
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    if (!raw) return;
+
+    let st;
+    try { st = JSON.parse(raw); } catch (e) { return; }
+    if (!st || !st.sig001ReleaseTime) return;   // lead hasn't started yet
+
+    // Seed release times from the lead.
+    sig001ReleaseTime = st.sig001ReleaseTime || null;
+    sig002ReleaseTime = st.sig002ReleaseTime || null;
+    sig003ReleaseTime = st.sig003ReleaseTime || null;
+    sig004ReleaseTime = st.sig004ReleaseTime || null;
+    sig005ReleaseTime = st.sig005ReleaseTime || null;
+
+    if (followerClockApplied) return;
+    followerClockApplied = true;
+
+    // Silent catch-up: any SIG whose time already passed before we joined is
+    // marked available (so the operator can `cat` it) without replaying the
+    // alert animation. SIGs still in the future will animate when they fire.
+    const now = Date.now();
+    if (sig001ReleaseTime && now >= sig001ReleaseTime) { sig001Available = true; sig001AlertShown = true; }
+    if (sig002ReleaseTime && now >= sig002ReleaseTime) { sig002Available = true; sig002AlertShown = true; }
+    if (sig003ReleaseTime && now >= sig003ReleaseTime) { sig003Available = true; sig003AlertShown = true; }
+    if (sig004ReleaseTime && now >= sig004ReleaseTime) { sig004Available = true; sig004AlertShown = true; }
+    if (sig005ReleaseTime && now >= sig005ReleaseTime) { sig005Available = true; sig005AlertShown = true; }
+
+    startTransmissionTimerLoop();
+}
+
+async function initializeFollower() {
+
+    refreshDOMReferences();
+    attachInputListener();
+
+    await startupSequence();
+
+    refreshDOMReferences();
+
+    await typeText(
+        "[*] FOLLOWER TERMINAL — monitoring the LEAD's SIGINT clock.",
+        "output warning",
+        12
+    );
+
+    await typeText(
+        "[*] Transmissions appear automatically when the LEAD starts the exercise.",
+        "output dim",
+        10
+    );
+
+    refreshDOMReferences();
+    input.disabled = false;
+    input.focus();
+    scrollTerminal();
+
+    // Apply now (the lead may already be running) and whenever the lead's
+    // state arrives or changes via the cloud-sync storage event.
+    applyLeadClock();
+
+    window.addEventListener("storage", function (e) {
+        if (e.key === STORAGE_KEY) {
+            applyLeadClock();
+        } else if (e.key === "JTF_EXERCISE_RESTART_SIGNAL_LITE" && e.newValue) {
+            // Lead restarted — reset this follower too.
+            location.reload();
+        }
+    });
+}
+
+
+/* =========================================================
+   INITIALIZE  (resolve this station's role first)
+========================================================= */
+
+/* =========================================================
+   SIGINT WINDOW TIMER
+   Counts down from each intercept's release to its COA
+   deadline. Deadlines are minutes after terminal start
+   (T+0 = SIG-001 release − 5 min), matching the GLP Lead's
+   deadline sheet: 1659, 1710, 1724, 1733, 1740 for a 1643 start.
+========================================================= */
+
+const SIG_DEADLINE_MIN = [16, 27, 41, 50, 57];   // SIG-001 … SIG-005
+
+function updateSigTimer() {
+
+    const el = document.getElementById("sigTimer");
+    if (!el) return;
+
+    const releases = [
+        sig001ReleaseTime, sig002ReleaseTime, sig003ReleaseTime,
+        sig004ReleaseTime, sig005ReleaseTime
+    ];
+
+    let text = "", cls = "";
+
+    if (sig001ReleaseTime) {
+
+        const t0 = sig001ReleaseTime - 5 * 60 * 1000;
+        const now = Date.now();
+
+        for (let i = 0; i < releases.length; i++) {
+
+            const id = "SIG-00" + (i + 1);
+            const start = releases[i];
+            const end = t0 + SIG_DEADLINE_MIN[i] * 60 * 1000;
+
+            if (start && now >= start && now < end) {
+                const left = Math.ceil((end - now) / 1000);
+                const mm = String(Math.floor(left / 60)).padStart(2, "0");
+                const ss = String(left % 60).padStart(2, "0");
+                text = id + " DEADLINE " + mm + ":" + ss;
+                cls = left <= 60 ? "crit" : left <= 180 ? "warn" : "";
+                break;
+            }
+
+            // Show "closed" for 30 s after a window ends
+            if (now >= end && now - end < 30000) {
+                text = id + " WINDOW CLOSED";
+                cls = "closed";
+            }
+        }
+
+        if (!text) text = "MONITORING";
+    }
+
+    if (el.textContent !== text) el.textContent = text;
+    el.className = "sig-timer" + (cls ? " " + cls : "");
+
+}
+
+setInterval(updateSigTimer, 500);
+
+
+function applyRoleBadge(role) {
+    const b = document.getElementById("roleBadge");
+    if (b) b.textContent = (role === "lead") ? "LEAD" : "FOLLOWER";
+}
+
+function startWithRole(role) {
+    window.__JTF_ROLE = role;
+    try { localStorage.setItem("JTF_CYBER_ROLE", role); } catch (e) {}
+    applyRoleBadge(role);
+    const ov = document.getElementById("roleOverlay");
+    if (ov) ov.style.display = "none";
+    initializeTerminal();
+}
+
+(function bootWithRole() {
+    let saved = null;
+    try { saved = localStorage.getItem("JTF_CYBER_ROLE"); } catch (e) {}
+
+    if (saved === "lead" || saved === "follower") {
+        startWithRole(saved);
+        return;
+    }
+
+    const ov = document.getElementById("roleOverlay");
+    if (ov) ov.style.display = "flex";
+
+    const L = document.getElementById("roleLeadBtn");
+    const F = document.getElementById("roleFollowerBtn");
+    if (L) L.addEventListener("click", function () { startWithRole("lead"); });
+    if (F) F.addEventListener("click", function () { startWithRole("follower"); });
+})();
+
+</script>
+
+</body>
+</html>

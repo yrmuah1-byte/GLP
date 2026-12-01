@@ -1,0 +1,4298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gotham</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-void:    #07090f;
+    --bg-base:    #0c1017;
+    --bg-panel:   #111620;
+    --bg-raised:  #171e2c;
+    --bg-hover:   #1c2535;
+    --border:     #1f2d42;
+    --border-hi:  #2a3d58;
+    --accent:     #2f7fe8;
+    --accent-dim: #1a4a8a;
+    --accent-glow:#2f7fe840;
+    --warn:       #e87c2f;
+    --danger:     #e83a3a;
+    --ok:         #2fe87c;
+    --text-hi:    #d4dff0;
+    --text-mid:   #7a9bbf;
+    --text-lo:    #3d5470;
+    --arc1:       #2f7fe8;
+    --arc2:       #e87c2f;
+    --arc3:       #2fe87c;
+  }
+
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-void); }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 12px;
+    color: var(--text-hi);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP NAV ── */
+  .nav {
+    height: 36px;
+    min-height: 36px;
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 6px;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+  .nav-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+  .nav-tab {
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    color: var(--text-mid);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-tab:hover { background: var(--bg-raised); color: var(--text-hi); }
+  .nav-tab.active { background: var(--accent-dim); color: var(--accent); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .nav-badge {
+    background: var(--danger);
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+  /* ── CYBER MESSAGES (inbox button, panel, toast) ── */
+  .nav-msg {
+    background: var(--bg-raised);
+    border: 1px solid var(--border-hi);
+    color: var(--text-mid);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .nav-msg:hover { color: var(--text-hi); border-color: var(--accent); }
+  .nav-msg.unread { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .msg-panel {
+    position: fixed;
+    top: 40px;
+    right: 10px;
+    width: 360px;
+    max-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    background: #0a0f18;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    box-shadow: 0 0 30px rgba(47,127,232,0.25);
+    z-index: 9998;
+  }
+  .msg-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+  .msg-panel-close { cursor: pointer; color: var(--text-mid); font-size: 12px; }
+  .msg-panel-close:hover { color: var(--text-hi); }
+  .msg-list { overflow-y: auto; padding: 4px 0; }
+  .msg-item { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .msg-item:last-child { border-bottom: none; }
+  .msg-item.new { border-left: 2px solid var(--accent); padding-left: 8px; }
+  .msg-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-lo);
+    margin-bottom: 3px;
+  }
+  .msg-text { font-size: 12px; color: var(--text-hi); line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; }
+  .msg-empty { padding: 14px 10px; font-size: 10px; color: var(--text-lo); text-align: center; }
+  .msg-toast {
+    position: fixed;
+    right: 14px;
+    bottom: 40px;
+    width: 340px;
+    background: #0a0f18;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 10px 14px;
+    z-index: 9999;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(47,127,232,0.3);
+    animation: msgIn 0.25s ease;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .msg-toast-head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 4px;
+    display: flex;
+    gap: 8px;
+  }
+  .nav-btn {
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    color: var(--text-mid);
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    height: 30px;
+    min-height: 30px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 2px;
+  }
+  .tool-group { display: flex; align-items: center; gap: 1px; margin-right: 6px; }
+  .tool-btn {
+    width: 24px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 3px;
+    color: var(--text-mid);
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.1s;
+  }
+  .tool-btn:hover { background: var(--bg-hover); color: var(--text-hi); }
+  .tool-btn.active { background: var(--accent-dim); color: var(--accent); }
+  .tool-label {
+    font-size: 10px;
+    color: var(--text-lo);
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .tool-search {
+    flex: 0 0 180px;
+    height: 20px;
+    background: var(--bg-void);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-hi);
+    font-size: 11px;
+    padding: 0 8px;
+    font-family: inherit;
+    margin-right: auto;
+  }
+  .tool-search::placeholder { color: var(--text-lo); }
+  .tool-search:focus { outline: none; border-color: var(--accent); }
+
+  /* ── MAIN AREA ── */
+  .workspace {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── LEFT PANEL ── */
+  .panel-left {
+    width: 260px;
+    min-width: 260px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-raised);
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-hi);
+    margin-bottom: 2px;
+  }
+  .panel-meta {
+    font-size: 10px;
+    color: var(--text-mid);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 9px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+  .tag-danger { background: #3a0f0f; color: var(--danger); border: 1px solid #5a1a1a; }
+  .tag-warn   { background: #2d1a08; color: var(--warn);   border: 1px solid #4a2a0a; }
+  .tag-ok     { background: #0a2d1a; color: var(--ok);     border: 1px solid #0a4a2a; }
+  .tag-accent { background: #0a1e3a; color: var(--accent);  border: 1px solid #0f3060; }
+
+  .panel-scroll { flex: 1; overflow-y: auto; }
+  .panel-scroll::-webkit-scrollbar { width: 4px; }
+  .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+  .panel-scroll::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
+
+  .section-label {
+    padding: 6px 10px 3px;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-lo);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .case-card {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .case-card:hover { background: var(--bg-hover); }
+  .case-card.selected { background: var(--bg-hover); border-left: 2px solid var(--accent); }
+  .case-card-title { font-size: 11px; color: var(--text-hi); margin-bottom: 2px; font-weight: 500; }
+  .case-card-sub { font-size: 10px; color: var(--text-mid); display: flex; gap: 6px; align-items: center; }
+  .case-card-bar {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .case-card-bar-fill { height: 100%; border-radius: 1px; transition: width 0.3s; }
+
+  .entity-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .entity-row:hover { background: var(--bg-hover); }
+  .entity-icon {
+    width: 22px; height: 22px;
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .entity-icon-person { background: #1a2a4a; color: var(--accent); }
+  .entity-icon-org    { background: #2a1a0a; color: var(--warn); }
+  .entity-icon-loc    { background: #0a2a1a; color: var(--ok); }
+  .entity-icon-event  { background: #2a0a1a; color: var(--danger); }
+  .entity-info { flex: 1; min-width: 0; }
+  .entity-name { font-size: 11px; color: var(--text-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entity-type { font-size: 9px; color: var(--text-lo); }
+  .entity-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .mini-chart {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mini-chart-title { font-size: 9px; color: var(--text-lo); margin-bottom: 4px; }
+  .mini-bars { display: flex; gap: 2px; align-items: flex-end; height: 28px; }
+  .mini-bar {
+    flex: 1;
+    border-radius: 1px 1px 0 0;
+    background: var(--accent-dim);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .mini-bar:hover { background: var(--accent); }
+  .mini-bar.hi { background: var(--danger); }
+
+  /* ── CENTER GLOBE ── */
+  .center {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #0d1825 0%, #07090f 70%);
+  }
+  .globe-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .globe-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 50%, transparent 40%, var(--bg-void) 100%);
+  }
+
+  /* floating context labels on globe */
+  .map-label {
+    position: absolute;
+    background: rgba(11,16,24,0.88);
+    border: 1px solid var(--border-hi);
+    border-radius: 3px;
+    padding: 3px 7px;
+    font-size: 10px;
+    color: var(--text-mid);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .map-label.active { border-color: var(--accent); color: var(--text-hi); }
+  .map-dot {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+  }
+  .map-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0.3;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%   { transform: scale(1); opacity: 0.3; }
+    50%  { transform: scale(1.6); opacity: 0; }
+    100% { transform: scale(1); opacity: 0.3; }
+  }
+
+  /* ── RIGHT PANEL ── */
+  .panel-right {
+    width: 240px;
+    min-width: 240px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .detail-header {
+    padding: 8px 10px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-title { font-size: 11px; font-weight: 600; color: var(--text-hi); margin-bottom: 4px; }
+  .detail-meta { font-size: 10px; color: var(--text-mid); }
+
+  .stat-row {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-cell {
+    flex: 1;
+    padding: 6px 8px;
+    border-right: 1px solid var(--border);
+    text-align: center;
+  }
+  .stat-cell:last-child { border-right: none; }
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-hi);
+    line-height: 1.1;
+  }
+  .stat-label { font-size: 9px; color: var(--text-lo); margin-top: 1px; }
+
+  .prop-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .prop-key { font-size: 10px; color: var(--text-lo); }
+  .prop-val { font-size: 10px; color: var(--text-hi); text-align: right; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .link-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .link-row:hover { background: var(--bg-hover); }
+  .link-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .link-text { font-size: 10px; color: var(--text-mid); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link-strength {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-lo);
+  }
+
+  .confidence-bar {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .confidence-label { font-size: 9px; color: var(--text-lo); margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .confidence-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .confidence-fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+
+  /* ── BOTTOM TIMELINE ── */
+  .timeline {
+    height: 54px;
+    min-height: 54px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 4px 12px;
+  }
+  .timeline-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .timeline-title { font-size: 9px; color: var(--text-lo); font-weight: 600; letter-spacing: 0.06em; }
+  .timeline-range { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-mid); }
+  .timeline-controls { margin-left: auto; display: flex; gap: 4px; }
+  .tl-btn {
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 9px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    color: var(--text-mid);
+    cursor: pointer;
+  }
+  .tl-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .timeline-track {
+    flex: 1;
+    position: relative;
+    cursor: pointer;
+  }
+  .timeline-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 1px;
+    align-items: flex-end;
+  }
+  .tl-bar {
+    flex: 1;
+    border-radius: 1px 1px 0 0;
+    background: var(--bg-raised);
+    min-height: 3px;
+    transition: background 0.1s;
+  }
+  .tl-bar:hover { background: var(--border-hi); }
+  .tl-bar.event { background: var(--accent-dim); }
+  .tl-bar.event.critical { background: #5a1a1a; }
+  .timeline-needle {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .timeline-needle::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -3px;
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .timeline-labels {
+    position: absolute;
+    left: 0; right: 0; bottom: -13px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tl-label { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: var(--text-lo); }
+
+  /* ── STATUS BAR ── */
+  .statusbar {
+    height: 20px;
+    min-height: 20px;
+    background: var(--bg-base);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    gap: 12px;
+  }
+  .status-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-lo);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .status-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+  /* ── ALERT STRIP ── */
+  .alert-strip {
+    background: #1a0a0a;
+    border-bottom: 1px solid #3a1010;
+    padding: 3px 10px;
+    font-size: 10px;
+    color: var(--danger);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .alert-strip span { color: var(--text-mid); }
+  /* ── INTEL CARD STATES ── */
+  .intel-card-pending {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    opacity: 0.5;
+  }
+  .intel-card-pending-title {
+    font-size: 10px;
+    color: var(--text-lo);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .intel-card-countdown {
+    font-size: 9px;
+    color: var(--text-lo);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 2px;
+  }
+
+  /* Alert notification popup */
+  .intel-alert-popup {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0a0f18;
+    border: 1px solid var(--danger);
+    border-radius: 4px;
+    padding: 10px 18px;
+    z-index: 9999;
+    min-width: 340px;
+    box-shadow: 0 0 30px rgba(232,58,58,0.25);
+    animation: popIn 0.25s ease;
+  }
+  @keyframes popIn {
+    from { opacity:0; transform:translateX(-50%) translateY(-12px); }
+    to   { opacity:1; transform:translateX(-50%) translateY(0); }
+  }
+  .intel-alert-popup-header {
+    font-size: 10px;
+    color: var(--danger);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .intel-alert-popup-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-hi);
+    margin-bottom: 3px;
+  }
+  .intel-alert-popup-sub {
+    font-size: 10px;
+    color: var(--text-mid);
+  }
+  .blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ── INTEL DETAIL MODAL ── */
+  .intel-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    z-index: 800;
+    pointer-events: none;
+  }
+  .intel-modal {
+    display: none;
+    position: fixed;
+    top: 66px;
+    left: 0;
+    width: 300px;
+    height: calc(100vh - 66px - 74px);
+    max-height: none;
+    overflow-y: auto;
+    background: var(--bg-panel);
+    border: none;
+    border-right: 1px solid var(--border-hi);
+    border-top: 1px solid var(--border-hi);
+    border-radius: 0;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.6);
+    z-index: 801;
+    pointer-events: auto;
+    scrollbar-width: thin;
+    animation: slideInLeft 0.2s ease;
+  }
+  @keyframes slideInLeft {
+    from { transform: translateX(-100%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+  }
+  .ac-feed {
+    display: none; position: absolute; right: 14px; bottom: 14px; width: 320px; max-width: calc(100% - 28px);
+    background: rgba(7,9,15,0.96); border: 1px solid var(--border-hi); box-shadow: 0 8px 30px rgba(0,0,0,0.7);
+    z-index: 700; font-family: 'JetBrains Mono', monospace; animation: slideInLeft 0.2s ease;
+  }
+  .ac-feed-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px;
+    border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; color: var(--text-hi); letter-spacing: 0.5px; }
+  .ac-feed-head .x { cursor: pointer; color: var(--text-lo); font-size: 12px; }
+  .ac-feed-head .x:hover { color: var(--text-hi); }
+  .ac-feed-view { position: relative; width: 100%; height: 180px; background: #05080c; overflow: hidden; }
+  #acFeedModel { position: absolute; top: -64px; left: -70px; border: 0;
+    width: calc(100% + 140px); height: calc(100% + 140px);
+    filter: grayscale(1); }
+  .ac-feed-scan { position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px); }
+  #acFeedCanvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+  .acf-credit { margin-top: 6px; font-size: 8px; color: var(--text-lo); font-family: 'Inter', sans-serif; }
+  #acFeedInfo { padding: 6px 10px 10px; max-height: 170px; overflow-y: auto; }
+  .acf-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 9px; }
+  .acf-row span { color: var(--text-lo); white-space: nowrap; }
+  .acf-row b { color: var(--text-hi); font-weight: 500; text-align: right; }
+  .acf-note { margin-top: 6px; font-size: 9px; color: var(--text-mid); font-family: 'Inter', sans-serif; }
+  .intel-modal::-webkit-scrollbar { width: 4px; }
+  .intel-modal::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
+
+  .im-header {
+    padding: 12px 14px 10px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .im-header-text { flex: 1; }
+  .im-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-hi);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+  }
+  .im-close {
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 3px;
+    color: var(--text-lo);
+    cursor: pointer;
+    font-size: 14px;
+    flex-shrink: 0;
+    transition: background 0.1s, color 0.1s;
+  }
+  .im-close:hover { background: var(--bg-hover); color: var(--text-hi); }
+
+  .im-section { border-bottom: 1px solid var(--border); padding: 8px 14px; }
+  .im-section-label {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-lo);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .im-body { font-size: 11px; color: var(--text-mid); line-height: 1.6; }
+  .im-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+  .im-row:last-child { border-bottom: none; }
+  .im-row-key { font-size: 10px; color: var(--text-lo); white-space: nowrap; }
+  .im-row-val { font-size: 10px; color: var(--text-hi); text-align: right; }
+
+  .im-movement-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .im-movement-row:last-child { border-bottom: none; }
+  .im-arrow { color: var(--text-lo); font-size: 10px; }
+  .im-origin { font-size: 10px; color: var(--text-mid); }
+  .im-dest   { font-size: 10px; color: var(--text-hi);  font-weight: 500; }
+
+
+  .im-base-row {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .im-base-row:last-child { border-bottom: none; }
+  .im-base-name { font-size: 11px; color: var(--text-hi); font-weight: 500; }
+  .im-base-sub  { font-size: 10px; color: var(--text-mid); margin-top: 1px; }
+
+  /* ── Satellite imagery cards ── */
+  .im-imagery-card {
+    border: 1px solid var(--border-hi);
+    border-radius: 3px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    background: #060a10;
+  }
+  .im-imagery-card:last-child { margin-bottom: 0; }
+  .im-sat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+  }
+  .im-sat-cv   { color: var(--text-hi); font-weight: 700; letter-spacing: 0.04em; }
+  .im-sat-coords { color: var(--text-lo); }
+  .im-sat-viewport {
+    position: relative;
+    height: 120px;
+    overflow: hidden;
+    background: #060d12;
+  }
+  .im-sat-scanlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,255,100,0.02) 0px,
+      rgba(0,255,100,0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+  }
+  .im-sat-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(30,80,60,0.15) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,80,60,0.15) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .im-sat-berth {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
+    align-items: flex-end;
+  }
+  .im-sat-pier {
+    width: 5px;
+    height: 38px;
+    background: rgba(80,110,90,0.7);
+    border-radius: 1px;
+  }
+  .im-sat-water {
+    width: 68px;
+    height: 18px;
+    border: 1px dashed rgba(232,58,58,0.6);
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7px;
+    color: rgba(232,58,58,0.8);
+    letter-spacing: 0.04em;
+    background: rgba(232,58,58,0.04);
+  }
+  .im-sat-pier-r {
+    width: 5px;
+    height: 38px;
+    background: rgba(80,110,90,0.7);
+    border-radius: 1px;
+  }
+  .im-sat-corner {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-color: rgba(0,255,100,0.4);
+    border-style: solid;
+  }
+  .im-sat-corner.tl { top:4px; left:4px;  border-width: 1px 0 0 1px; }
+  .im-sat-corner.tr { top:4px; right:4px; border-width: 1px 1px 0 0; }
+  .im-sat-corner.bl { bottom:4px; left:4px;  border-width: 0 0 1px 1px; }
+  .im-sat-corner.br { bottom:4px; right:4px; border-width: 0 1px 1px 0; }
+  .im-sat-footer {
+    padding: 4px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+  }
+  .im-sat-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--danger);
+    letter-spacing: 0.04em;
+    animation: blink 1.4s step-end infinite;
+  }
+  .im-sat-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--text-lo);
+  }
+
+  /* ───────────────────────────────────────────────
+     RESPONSIVE — fit smaller laptops, tablets, phones
+     Full desktop layout is untouched above ~1100px.
+     ─────────────────────────────────────────────── */
+
+  /* Medium laptops / small windows: tighten the side rails */
+  @media (max-width: 1100px) {
+    .panel-left  { width: 220px; min-width: 220px; }
+    .panel-right { width: 210px; min-width: 210px; }
+  }
+  @media (max-width: 900px) {
+    .panel-left  { width: 190px; min-width: 190px; }
+    .panel-right { width: 185px; min-width: 185px; }
+    .tool-search { flex: 0 0 120px; }
+  }
+
+  /* Narrow screens / phones: stack the layout vertically and allow
+     the whole page to scroll. The globe keeps a usable fixed height
+     at the top; the two panels fall below it, full width. */
+  @media (max-width: 720px) {
+    html, body { overflow-y: auto; overflow-x: hidden; height: auto; min-height: 100%; }
+    body { min-height: 100vh; }
+    .workspace {
+      flex-direction: column;
+      overflow: visible;
+    }
+    .center {
+      flex: none;
+      width: 100%;
+      height: 60vh;
+      min-height: 320px;
+    }
+    .panel-left,
+    .panel-right {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      border-left: none;
+      border-right: none;
+      border-top: 1px solid var(--border);
+    }
+    .panel-left  { flex: none; }
+    .panel-right { flex: none; }
+    .panel-scroll { overflow-y: visible; }
+    .nav { flex-wrap: wrap; height: auto; min-height: 36px; padding: 4px 6px; }
+    .tool-search { flex: 1 1 100%; margin: 4px 0 0; order: 99; }
+  }
+
+  /* Short windows (landscape phones, half-height laptop windows):
+     keep columns but let each panel scroll internally and the globe
+     shrink rather than overflow. */
+  @media (max-height: 560px) and (min-width: 721px) {
+    .center { min-height: 0; }
+    .panel-scroll { overflow-y: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="nav-logo">◈ GOTHAM</div>
+  <div class="nav-sep"></div>
+  <div class="nav-tab active">TAIWAN-STRAIT-OPS</div>
+  <div class="nav-right">
+    <div class="nav-msg" id="navMsgs" title="Messages from Cyber">✉ CYBER MSGS</div>
+    <div class="nav-badge" id="navAlerts">0 ALERTS</div>
+    <div style="font-size:10px; color:var(--text-lo); font-family:'JetBrains Mono',monospace;">TS // SI // NOFORN</div>
+  </div>
+</div>
+
+<!-- ALERT STRIP -->
+<div class="alert-strip">
+  ⚠ STANDBY: <span>Awaiting SIGINT — 0 intercepts received — Taiwan Strait posture: MONITORING</span>
+</div>
+
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- LEFT PANEL -->
+  <div class="panel-left">
+    <div class="panel-header">
+      <div class="panel-title">Taiwan Strait — PLA Multi-Domain Operation</div>
+      <div class="panel-meta">
+        <span id="interceptCount">0 intercepts received</span>
+        <span style="color:var(--text-lo)">·</span>
+        <span>Workspace: TAIWAN-STRAIT-OPS</span>
+      </div>
+      <div style="margin-top:5px; display:flex; gap:4px; flex-wrap:wrap;">
+        <span class="tag tag-danger">CRITICAL</span>
+        <span class="tag tag-accent">ACTIVE</span>
+        <span class="tag tag-warn">IMMINENT</span>
+      </div>
+    </div>
+
+    <div class="panel-scroll">
+      <div class="section-label">Active Intel Items</div>
+      <div id="intelCardList"></div>
+
+      <div class="section-label">Entities of Interest</div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-org">🏢</div>
+        <div class="entity-info">
+          <div class="entity-name">CMC Strategic Ops Directorate</div>
+          <div class="entity-type">Organization · Command Node</div>
+        </div>
+        <div class="entity-score" style="color:var(--danger)">99</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-person">👤</div>
+        <div class="entity-info">
+          <div class="entity-name">PRESIDENT WINNIE THE POOH</div>
+          <div class="entity-type">Person · Force Readiness Recipient</div>
+        </div>
+        <div class="entity-score" style="color:var(--danger)">97</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-person">👤</div>
+        <div class="entity-info">
+          <div class="entity-name">PLA GENERAL (unidentified)</div>
+          <div class="entity-type">Person · Force Readiness Sender</div>
+        </div>
+        <div class="entity-score" style="color:var(--danger)">95</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-event">⚡</div>
+        <div class="entity-info">
+          <div class="entity-name">Taiwan Amphibious Operation</div>
+          <div class="entity-type">Event · Naval / Air / Ground</div>
+        </div>
+        <div class="entity-score" style="color:var(--danger)">97</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-org">🏢</div>
+        <div class="entity-info">
+          <div class="entity-name">PLA Rocket Force — W. Theater</div>
+          <div class="entity-type">Organization · Strike Directive Recipient</div>
+        </div>
+        <div class="entity-score" style="color:var(--danger)">91</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-person">👤</div>
+        <div class="entity-info">
+          <div class="entity-name">PLA Air Force Commander</div>
+          <div class="entity-type">Person · Command Relocation Recipient</div>
+        </div>
+        <div class="entity-score" style="color:var(--warn)">88</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-loc">📍</div>
+        <div class="entity-info">
+          <div class="entity-name">Commander's Destination — UNKNOWN</div>
+          <div class="entity-type">Location · Pending SIGINT decrypt</div>
+        </div>
+        <div class="entity-score" style="color:var(--warn)">82</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-loc">📍</div>
+        <div class="entity-info">
+          <div class="entity-name">PLAAF — Eastern Theater Air Units</div>
+          <div class="entity-type">Organization · Air Operations Recipient</div>
+        </div>
+        <div class="entity-score" style="color:var(--warn)">79</div>
+      </div>
+
+      <div class="entity-row">
+        <div class="entity-icon entity-icon-loc">📍</div>
+        <div class="entity-info">
+          <div class="entity-name">Kadena / Yokosuka / Osan / Kunsan</div>
+          <div class="entity-type">Location · Strike Directive Targets</div>
+        </div>
+        <div class="entity-score" style="color:var(--accent)">75</div>
+      </div>
+
+      <div class="section-label">Activity (30 days)</div>
+
+      <div class="mini-chart">
+        <div class="mini-chart-title">Events by day</div>
+        <div class="mini-bars" id="miniBarChart"></div>
+      </div>
+
+      <div class="section-label">Provenance</div>
+
+      <div class="prop-row">
+        <div class="prop-key">Classification</div>
+        <div class="prop-val" style="color:var(--danger)">TS // SI // NOFORN</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key">Source</div>
+        <div class="prop-val" id="interceptSource">COMINT / ELINT (0 intercepts)</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key">Ciphers</div>
+        <div class="prop-val">Caesar / Atbash / Vigenere / Binary</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key">Dissem</div>
+        <div class="prop-val">FVEY</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CENTER GLOBE -->
+  <div class="center">
+    <canvas class="globe-canvas" id="globeCanvas"></canvas>
+    <div class="globe-overlay"></div>
+    <div class="ac-feed" id="acFeed">
+      <div class="ac-feed-head"><span id="acFeedTitle">AIRCRAFT</span><span class="x" onclick="closeAircraftFeed()">✕</span></div>
+      <div class="ac-feed-view">
+        <iframe id="acFeedModel" title="Aircraft 3D model" allow="autoplay; fullscreen; xr-spatial-tracking" frameborder="0"></iframe>
+        <div class="ac-feed-scan"></div>
+        <canvas id="acFeedCanvas"></canvas>
+      </div>
+      <div id="acFeedInfo"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel-right">
+    <div class="detail-header">
+      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+        <div class="entity-icon entity-icon-org" style="width:26px;height:26px;">🏢</div>
+        <div>
+          <div class="detail-title">CMC Strat. Ops. Directorate</div>
+          <div class="detail-meta">Organization · Command Node</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <span class="tag tag-danger">COMMAND NODE</span>
+        <span class="tag tag-accent">ACTIVE</span>
+      </div>
+    </div>
+
+    <div class="panel-scroll">
+
+      <div class="stat-row">
+        <div class="stat-cell">
+          <div class="stat-value" id="interceptStat" style="color:var(--danger)">0</div>
+          <div class="stat-label">Intercepts</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-value">9x</div>
+          <div class="stat-label">Links</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-value">22d</div>
+          <div class="stat-label">Active</div>
+        </div>
+      </div>
+
+      <div class="section-label">Intel Summary</div>
+
+      <div class="prop-row">
+        <div class="prop-key" style="color:var(--warn)" id="rp-i1">PENDING</div>
+        <div class="prop-val" id="rp-s1">—</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key" style="color:var(--danger)" id="rp-i2">PENDING</div>
+        <div class="prop-val" id="rp-s2">—</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key" style="color:var(--warn)" id="rp-i3">PENDING</div>
+        <div class="prop-val" id="rp-s3">—</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key" style="color:var(--danger)" id="rp-i5">PENDING</div>
+        <div class="prop-val" id="rp-s5">—</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key" style="color:var(--danger)" id="rp-i6">PENDING</div>
+        <div class="prop-val" id="rp-s6">—</div>
+      </div>
+      <div class="prop-row">
+        <div class="prop-key" style="color:var(--warn)" id="rp-i7">PENDING</div>
+        <div class="prop-val" id="rp-s7">—</div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">Adversary Assets</div>
+      <div id="adversaryAssetsBlock" style="min-height:60px;">
+        <div class="prop-row" style="opacity:0.45;">
+          <div class="prop-key" style="font-size:9px;">—</div>
+          <div class="prop-val" style="font-size:9px;color:var(--text-lo);">Select intel to populate</div>
+        </div>
+      </div>
+      </div>
+
+
+
+    </div>
+  </div>
+
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-item">
+    <div class="status-dot" style="background:var(--ok);"></div>
+    SECURE CONN
+  </div>
+  <div class="status-item">WORKSPACE: TAIWAN-STRAIT-OPS</div>
+  <div class="status-item">INTERCEPTS: <span id="statusIntercepts">0</span> · ENTITIES: 94 · LINKS: 187</div>
+  <div class="status-item" id="crsReadout">CRS: 24.0°N 119.5°E · ALT: 3800 km</div>
+  <div style="margin-left:auto;" class="status-item">
+    <div class="status-dot" style="background:var(--accent);"></div>
+    LIVE · 22 MAR 2026 · 14:28:07Z
+  </div>
+</div>
+
+
+<!-- INTEL DETAIL MODAL -->
+<div class="intel-modal-overlay" id="intelModalOverlay"></div>
+<div class="intel-modal" id="intelModal">
+  <div id="intelModalContent"></div>
+</div>
+
+<!-- ===================================================================
+     JTF EXERCISE CLOUD SYNC  (Firebase Realtime Database)
+     Lets Cyber (one computer) drive Intel (other computers) over the web.
+     No firewall change: every computer talks OUT to Firebase over HTTPS.
+
+     SETUP (one time, ~5 min):
+     1. Go to https://console.firebase.google.com  → Add project (any name).
+     2. Build → Realtime Database → Create database → Start in TEST mode.
+     3. Project settings (gear icon) → "Your apps" → Web (</>) → register app.
+     4. Copy the firebaseConfig values it shows you into the block below.
+     5. Paste this ENTIRE block into BOTH Intel.html and Cyber.html,
+        just before the first <script> that runs the app. Put the SAME
+        config in both. Done.
+
+     Everyone must use the same EXERCISE_ROOM string (below). To run a
+     second, separate session at the same time, change the room on all
+     computers for that session.
+==================================================================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function () {
+  // ---- PASTE YOUR CONFIG HERE (same in Intel.html and Cyber.html) ----
+  const firebaseConfig = {
+    apiKey: "PASTE_ME",
+    authDomain: "PASTE_ME",
+    databaseURL: "PASTE_ME",
+    projectId: "PASTE_ME",
+    storageBucket: "PASTE_ME",
+    messagingSenderId: "PASTE_ME",
+    appId: "PASTE_ME",
+    measurementId: "PASTE_ME"
+  };
+  const EXERCISE_ROOM = "valiant-shield";   // same on all computers for one session
+
+  // Keys that must travel between computers (the shared exercise clock + restart).
+  const SYNCED_KEYS = [
+    "JTF_CYBER_TERMINAL_STATE_LITE_v1",
+    "JTF_EXERCISE_RESTART_SIGNAL_LITE"
+  ];
+
+  // ---- Cyber → Intel text messages ----
+  // Separate channel from the synced keys: every message is its own record, so
+  // any Cyber terminal (LEAD or FOLLOWER) can send without overwriting others.
+  // Local copy lives in localStorage so same-computer tabs work with no cloud.
+  const MSG_KEY = "JTF_CYBER_MESSAGES_LITE";
+  let msgRef = null;
+  const readMsgs = () => { try { return JSON.parse(localStorage.getItem(MSG_KEY)) || []; } catch (e) { return []; } };
+  const msgsChanged = () => window.dispatchEvent(new CustomEvent("jtf-messages"));
+  function mergeMsg(m) {
+    const list = readMsgs();
+    if (list.some(x => x.id === m.id)) return;
+    list.push(m);
+    list.sort((a, b) => a.t - b.t);
+    localStorage.setItem(MSG_KEY, JSON.stringify(list));
+    msgsChanged();
+  }
+  window.JTF_MSG = {
+    list: readMsgs,
+    send: function (text, from) {
+      const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), text: text, from: from, t: Date.now() };
+      mergeMsg(m);
+      if (msgRef) msgRef.child(m.id).set(m).catch(() => {});
+      return m;
+    },
+    clear: function () {
+      localStorage.removeItem(MSG_KEY);
+      if (msgRef) msgRef.remove().catch(() => {});
+      msgsChanged();
+    }
+  };
+  window.addEventListener("storage", e => { if (e.key === MSG_KEY) msgsChanged(); });
+
+  // If config isn't filled in, do nothing — pages fall back to same-computer localStorage.
+  if (firebaseConfig.apiKey === "PASTE_ME") {
+    console.warn("[JTF SYNC] Firebase config not set — running in local (same-computer) mode.");
+    return;
+  }
+
+  let db, ready = false, applyingRemote = false;
+  const base = "rooms/" + EXERCISE_ROOM + "/kv/";
+  const enc = k => k.replace(/[.#$\[\]\/]/g, "_");  // Firebase-safe key
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    ready = true;
+  } catch (e) {
+    console.warn("[JTF SYNC] Firebase init failed — local mode.", e);
+    return;
+  }
+
+  // Cloud side of the message channel: new messages arrive one by one; an empty
+  // list in the cloud (exercise restart) clears this browser's copy too.
+  msgRef = db.ref("rooms/" + EXERCISE_ROOM + "/msgs");
+  msgRef.on("child_added", snap => { const m = snap.val(); if (m && m.id) mergeMsg(m); });
+  msgRef.on("value", snap => {
+    if (!snap.exists() && readMsgs().length) { localStorage.removeItem(MSG_KEY); msgsChanged(); }
+  });
+
+  // 1) Push local writes up to the cloud by wrapping localStorage.setItem/removeItem.
+  const _set = localStorage.setItem.bind(localStorage);
+  const _remove = localStorage.removeItem.bind(localStorage);
+
+  localStorage.setItem = function (key, value) {
+    _set(key, value);
+    if (ready && !applyingRemote && SYNCED_KEYS.includes(key)) {
+      db.ref(base + enc(key)).set({ v: value, t: Date.now() }).catch(()=>{});
+    }
+  };
+  localStorage.removeItem = function (key) {
+    _remove(key);
+    if (ready && !applyingRemote && SYNCED_KEYS.includes(key)) {
+      db.ref(base + enc(key)).set({ v: null, t: Date.now() }).catch(()=>{});
+    }
+  };
+
+  // 2) Pull cloud changes down into this browser, and fire a storage event
+  //    so the existing code (which already listens for storage changes) reacts.
+  SYNCED_KEYS.forEach(function (key) {
+    db.ref(base + enc(key)).on("value", function (snap) {
+      const data = snap.val();
+      if (!data) return;
+      const newVal = data.v;
+      const oldVal = localStorage.getItem(key);
+      if (newVal === oldVal) return;
+      applyingRemote = true;
+      if (newVal === null || newVal === undefined) _remove(key);
+      else _set(key, newVal);
+      applyingRemote = false;
+      // Let same-page listeners know (native storage events don't fire in the same tab).
+      try {
+        window.dispatchEvent(new StorageEvent("storage", {
+          key: key, newValue: newVal, oldValue: oldVal, url: location.href
+        }));
+      } catch (e) {
+        const ev = document.createEvent("Event"); ev.initEvent("storage", true, true);
+        ev.key = key; ev.newValue = newVal; ev.oldValue = oldVal; window.dispatchEvent(ev);
+      }
+    });
+  });
+
+  console.log("[JTF SYNC] Cloud sync active — room:", EXERCISE_ROOM);
+})();
+</script>
+<!-- ================= END JTF EXERCISE CLOUD SYNC ================= -->
+
+<script>
+/* ── GLOBE ── */
+const canvas = document.getElementById('globeCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width  = rect.width;
+  canvas.height = rect.height;
+}
+resize();
+window.addEventListener('resize', () => { resize(); drawAll(); });
+
+// Globe geometry
+let globeAngle = -(116.4 * Math.PI / 180); // horizontal rotation (Y-axis)
+
+/* ── SPHERE TEXTURE RENDERER ─────────────────────────────────────────────────
+   Pixel-perfect inverse of project() — exact same rotation matrices.
+   project() convention: px=cos(phi)*sin(lambda), pz=cos(phi)*cos(lambda)
+   Uses Blue Marble texture desaturated to silver-grey + directional lighting.
+─────────────────────────────────────────────────────────────────────────────*/
+var _eTex = null, _eTexPx = null, _eTexW = 0, _eTexH = 0, _eOff = null, _eImg = null, _eKey = '';
+(function(){
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function(){
+    _eTex = img;
+    try {
+      var c2 = document.createElement('canvas');
+      c2.width = img.naturalWidth; c2.height = img.naturalHeight;
+      var x2 = c2.getContext('2d');
+      x2.drawImage(img, 0, 0);
+      var d = x2.getImageData(0, 0, c2.width, c2.height);
+      _eTexPx = d.data; _eTexW = c2.width; _eTexH = c2.height;
+    } catch(e){ console.warn('[Globe] Texture CORS:', e); }
+  };
+  // Blue Marble — desaturated to silver-grey in pixel loop
+  img.src = 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg';
+})();
+
+function drawTextureSphere(cx, cy, R) {
+  if (!_eTexPx) return;
+  var W = canvas.width, H = canvas.height;
+
+  // Only redraw the texture when the view actually changed — otherwise blit the cached frame.
+  var key = globeAngle.toFixed(5) + '|' + globeTilt.toFixed(5) + '|' + R.toFixed(2) + '|' + W + 'x' + H;
+  if (_eOff && _eOff.width === W && _eOff.height === H && _eKey === key) {
+    ctx.drawImage(_eOff, 0, 0);
+    return;
+  }
+  _eKey = key;
+
+  if (!_eOff || _eOff.width !== W || _eOff.height !== H) {
+    _eOff = document.createElement('canvas');
+    _eOff.width = W; _eOff.height = H;
+    _eImg = null;
+  }
+  var oc = _eOff.getContext('2d');
+  if (!_eImg) _eImg = oc.createImageData(W, H);
+  var out = _eImg.data;
+  out.fill(0);
+
+  var iW = _eTexW, iH = _eTexH;
+  // Coarser sampling while the globe is moving or zoomed far in; full detail when still.
+  var moving = !!globeFocusTgt || dragging || activeIntelFilter === null;
+  var step = moving ? 3 : 2;
+
+  var cosA = Math.cos(globeAngle), sinA = Math.sin(globeAngle);
+  var cosT = Math.cos(globeTilt),  sinT = Math.sin(globeTilt);
+  var Rinv = 1 / R;
+  var PI2  = 6.283185307, HALFPI = 1.5707963268, INV_PI = 1 / Math.PI;
+  var Lx = -0.30, Ly = 0.50, Lz = 0.81;
+
+  // Screen-space bounds: the part of the globe disc that is actually on the canvas
+  var x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(W, Math.ceil(cx + R));
+  var y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(H, Math.ceil(cy + R));
+
+  for (var py = y0; py < y1; py += step) {
+    var py_s = (cy - py) * Rinv;
+    var py2  = py_s * py_s;
+    if (py2 >= 1) continue;
+    for (var px = x0; px < x1; px += step) {
+      var px_s = (px - cx) * Rinv;
+      var r2   = px_s * px_s + py2;
+      if (r2 >= 1) continue;
+      var pz_s = Math.sqrt(1 - r2);
+
+      var diffuse = px_s * Lx + py_s * Ly + pz_s * Lz;
+      if (diffuse < 0) diffuse = 0;
+      var light = 0.18 + 0.82 * diffuse;
+
+      var py_o =  py_s * cosT + pz_s * sinT;
+      var pz_o = -py_s * sinT + pz_s * cosT;
+      var px_geo = px_s * cosA - pz_o * sinA;
+      var pz_geo = px_s * sinA + pz_o * cosA;
+
+      var py_c = py_o < -1 ? -1 : py_o > 1 ? 1 : py_o;
+      var tx = ((Math.atan2(px_geo, pz_geo) + Math.PI) / PI2 * iW) | 0;
+      var ty = ((HALFPI - Math.asin(py_c)) * INV_PI * iH) | 0;
+      if (tx < 0) tx = 0; else if (tx >= iW) tx = iW - 1;
+      if (ty < 0) ty = 0; else if (ty >= iH) ty = iH - 1;
+
+      var si = (ty * iW + tx) << 2;
+      var lit = (_eTexPx[si] * 0.299 + _eTexPx[si+1] * 0.587 + _eTexPx[si+2] * 0.114) * light;
+      var ro = (lit * 0.72 + 8)  | 0; if (ro > 255) ro = 255;
+      var go = (lit * 0.78 + 12) | 0; if (go > 255) go = 255;
+      var bo = (lit * 0.95 + 35) | 0; if (bo > 255) bo = 255;
+
+      var yEnd = py + step < y1 ? py + step : y1;
+      var xEnd = px + step < x1 ? px + step : x1;
+      for (var by = py; by < yEnd; by++) {
+        var row = by * W;
+        for (var bx = px; bx < xEnd; bx++) {
+          var di = (row + bx) << 2;
+          out[di] = ro; out[di+1] = go; out[di+2] = bo; out[di+3] = 255;
+        }
+      }
+    }
+  }
+
+  oc.putImageData(_eImg, 0, 0);
+  ctx.drawImage(_eOff, 0, 0);
+}
+let globeTilt  = 0.1;                        // vertical tilt (X-axis) — positive brings northern latitudes to centre (≈ latitude in radians)
+let zoomLevel  = 1.0;                        // mouse-wheel zoom
+
+// requiredIntel: 0 = always visible, N = only shown after intel item N is released
+// SIGINT-derived geographic nodes
+const nodes = [
+  { lat: 39.9, lon: 116.4, label: 'Beijing — CMC HQ',          color: '#e83a3a', r: 7, active: true,  requiredIntel: 0, hideFor: [2, 3, 5, 6, 7] },
+  { lat: 39.6, lon: 116.0, label: 'Beijing Military City',      color: '#e87c2f', r: 5, active: true,  requiredIntel: -1 }, // destination — revealed only by Cyber's SIG-003 decrypt, never shown in Intel
+  { lat: 24.0, lon: 119.5, label: 'Taiwan Strait',              color: '#e83a3a', r: 6, active: true,  requiredIntel: 6 }, // revealed by SIG-004 amphibious order
+  { lat: 20.0, lon: 121.5, label: 'Luzon Strait',            color: '#e87c2f', r: 5, active: true,  requiredIntel: 6 }, // revealed by SIG-004
+  { lat: 26.4, lon: 127.8, label: 'Kadena AB — Okinawa',         color: '#2f7fe8', r: 6, active: true,  requiredIntel: 0, hideFor: [3] }, // 4 — player base, always shown except Missile Launches
+  { lat: 35.3, lon: 139.7, label: 'Yokosuka Naval Base',        color: '#2f7fe8', r: 5, active: true,  requiredIntel: 2 }, // 5
+  { lat: 37.1, lon: 127.0, label: 'Osan AB / Kunsan AB',        color: '#2f7fe8', r: 4, active: true,  requiredIntel: 2 }, // 6
+  { lat: 14.6, lon: 121.0, label: 'Philippines — US Bases',     color: '#2f7fe8', r: 4, active: true,  requiredIntel: 2 }, // 7
+  { lat:  3.0, lon: 101.5, label: 'Strait of Malacca',          color: '#2fe87c', r: 5, active: true,  requiredIntel: -1 }, // retired with Malacca intel — kept so node indices stay stable
+  { lat: 30.7, lon: 104.1, label: 'Western Theater — Chengdu',  color: '#e87c2f', r: 5, active: true,  requiredIntel: -1 }, // retired — kept so node indices stay stable
+
+  // ── INTEL 1: FORCE READINESS ELEVATED — staging nodes ──
+  // Interior theater commands (origins)
+  { lat: 32.1, lon: 118.8, label: 'Eastern Theater — Nanjing',  color: '#e83a3a', r: 5, active: true,  requiredIntel: 1 }, // 10
+  { lat: 23.1, lon: 113.3, label: 'Southern Theater — Guangzhou',color: '#e83a3a', r: 5, active: true,  requiredIntel: 1 }, // 11
+  // Coastal staging bases (destinations)
+  { lat: 25.5, lon: 119.8, label: 'Pingtan Island',             color: '#e8b030', r: 5, active: true,  requiredIntel: 1 }, // 12
+  { lat: 25.0, lon: 119.2, label: 'Longtian / Huian AB',        color: '#e8b030', r: 4, active: true,  requiredIntel: 1 }, // 13
+  { lat: 24.4, lon: 118.1, label: 'Xiamen — Naval Staging',     color: '#e8b030', r: 4, active: true,  requiredIntel: 1 }, // 14
+  { lat: 30.0, lon: 122.1, label: 'Zhoushan — N. Naval Group',  color: '#e8b030', r: 4, active: true,  requiredIntel: 1 }, // 15
+  { lat: 23.4, lon: 116.7, label: 'Shantou — S. Flank Staging', color: '#e8b030', r: 4, active: true,  requiredIntel: 1 }, // 16
+
+  // ── Carrier homeports — retired with the carrier inject; kept so node indices stay stable ──
+  { lat: 36.04, lon: 120.33, label: 'Qingdao Naval Base',  color: '#6a7a9a', r: 6, active: true, requiredIntel: -1, vacant: true }, // 17 — CV-16 homeport
+  { lat: 18.22, lon: 109.50, label: 'Sanya Port',           color: '#6a7a9a', r: 6, active: true, requiredIntel: -1, vacant: true }, // 18 — CV-17 homeport
+  { lat: 31.39, lon: 121.50, label: 'Qingdao Naval Base',   color: '#6a7a9a', r: 6, active: true, requiredIntel: -1, vacant: true }, // 19 — CV-18 homeport
+
+  // ── INTEL 2: First Island Chain + Diego Garcia ──────────────
+  { lat:  -7.3, lon:  72.4, label: 'Diego Garcia — US Naval Base', color: '#2f7fe8', r: 5, active: true,  requiredIntel: 2 }, // 20
+  { lat: 13.6, lon: 144.9, label: 'Andersen AFB — Guam',          color: '#2f7fe8', r: 6, active: true,  requiredIntel: 0, hideFor: [3] }, // 21 — player base, always shown except Missile Launches
+  { lat: 33.16, lon: 129.73, label: 'Sasebo Naval Base — Japan',     color: '#2f7fe8', r: 4, active: true,  requiredIntel: 2 }, // 22
+  { lat: 35.7, lon: 139.3, label: 'Yokota Air Base — Japan',       color: '#2f7fe8', r: 4, active: true,  requiredIntel: 2 }, // 23
+  { lat: 34.1, lon: 132.2, label: 'MCAS Iwakuni — Japan',          color: '#2f7fe8', r: 4, active: true,  requiredIntel: 2 }, // 24
+  { lat: 37.0, lon: 127.0, label: 'Camp Humphreys — Korea',        color: '#2f7fe8', r: 4, active: true,  requiredIntel: 2 }, // 22
+
+  // ── PLARF operational bases — shown on US Base Threat Packages (2); 61 & 65 also on Missile Launches (3) ──
+  { lat: 29.71, lon: 118.34, label: 'Base 61 — Huangshan', color: '#e83a3a', r: 6, active: true, requiredIntel: 2, intels: [2, 3] }, // Kadena
+  { lat: 25.04, lon: 102.71, label: 'Base 62 — Kunming',   color: '#e87c2f', r: 6, active: true, requiredIntel: 2, intels: [2] },
+  { lat: 27.55, lon: 110.00, label: 'Base 63 — Huaihua',   color: '#e8c02f', r: 6, active: true, requiredIntel: 2, intels: [2] },
+  { lat: 36.06, lon: 103.83, label: 'Base 64 — Lanzhou',   color: '#a86cff', r: 6, active: true, requiredIntel: 2, intels: [2] },
+  { lat: 41.80, lon: 123.43, label: 'Base 65 — Shenyang',  color: '#2fe8a0', r: 6, active: true, requiredIntel: 2, intels: [2, 3] }, // Misawa
+  { lat: 34.62, lon: 112.45, label: 'Base 66 — Luoyang',   color: '#2f7fe8', r: 6, active: true, requiredIntel: 2, intels: [2] },
+
+  // ── PLAAF Eastern Theater air bases — shown on PLAAF Launches (7) ──
+  { lat: 30.58, lon: 117.05, label: 'Anqing AB',   color: '#e83a3a', r: 5, active: true, requiredIntel: 7, intels: [6, 7] },
+  { lat: 31.39, lon: 118.41, label: 'Wuhu AB',     color: '#e8c02f', r: 5, active: true, requiredIntel: 7, intels: [6, 7] },
+  { lat: 28.56, lon: 121.43, label: 'Luqiao AB',   color: '#e87c2f', r: 5, active: true, requiredIntel: 7, intels: [6, 7] },
+  { lat: 25.67, lon: 119.55, label: 'Longtian AB', color: '#e87c2f', r: 5, active: true, requiredIntel: 7, intels: [6, 7] },
+  { lat: 27.70, lon: 118.00, label: 'Wuyishan AB', color: '#a86cff', r: 5, active: true, requiredIntel: 7, intels: [6, 7] },
+
+  // ── Invasion air bases — shown on TAIWAN INVASION (6) ──
+  { lat: 24.51, lon: 117.66, label: 'Zhangzhou AB', color: '#e8c02f', r: 4, active: true, requiredIntel: 6, intels: [6] },
+  { lat: 23.40, lon: 116.70, label: 'Shantou AB',   color: '#e87c2f', r: 4, active: true, requiredIntel: 6, intels: [6] },
+  { lat: 25.03, lon: 118.80, label: 'Huian AB',     color: '#7a9bbf', r: 4, active: true, requiredIntel: 6, intels: [6] },
+  { lat: 28.86, lon: 115.90, label: 'Nanchang AB',  color: '#2fe8a0', r: 4, active: true, requiredIntel: 6, intels: [6] },
+
+  // ── HVT — last known position only; destination is for Cyber to decrypt ──
+  { lat: 39.93, lon: 116.33, label: 'PLAAF HQ — last known position', color: '#e83a3a', r: 7, active: true, requiredIntel: 5, vacant: true },
+
+  // ── Player bases — always shown except on Missile Launches (Kadena and Andersen are above, at fixed indices) ──
+  { lat: 40.70, lon: 141.37, label: 'Misawa AB — Japan',  color: '#2f7fe8', r: 6, active: true, requiredIntel: 0, hideFor: [3] },
+];
+const arcs = [
+  { from: 0, to: 2, color: '#e83a3a', w: 2.0, requiredIntel: -1 }, // retired — cut through the air picture
+  { from: 0, to: 1, color: '#e87c2f', w: 1.0, requiredIntel: -1 }, // retired — would reveal the destination
+  // Intel 2: no targeting arcs — specific base priorities are classified until SIG-002 is decrypted
+  // All first island chain bases pulse as potential targets; analyst decrypts to reveal Priority 1 list
+
+  // ── INTEL 1: FORCE READINESS ELEVATED ──
+  // Interior theater commands → coastal staging bases (amber flow = logistics/troop movement)
+  { from: 10, to: 12, color: '#e8b030', w: 1.2, requiredIntel: 1, packets: 5 }, // Nanjing → Pingtan (high density)
+  { from: 10, to: 13, color: '#e8b030', w: 1.0, requiredIntel: 1, packets: 4 }, // Nanjing → Longtian AB
+  { from: 10, to: 15, color: '#e8b030', w: 1.0, requiredIntel: 1, packets: 3 }, // Nanjing → Zhoushan
+  { from: 11, to: 14, color: '#e8b030', w: 1.1, requiredIntel: 1, packets: 4 }, // Guangzhou → Xiamen
+  { from: 11, to: 16, color: '#e8b030', w: 0.9, requiredIntel: 1, packets: 3 }, // Guangzhou → Shantou
+  { from:  0, to: 10, color: '#e83a3a', w: 0.8, requiredIntel: 1, packets: 2 }, // Beijing → Nanjing (command)
+  { from:  0, to: 11, color: '#e83a3a', w: 0.8, requiredIntel: 1, packets: 2 }, // Beijing → Guangzhou (command)
+];
+
+// Track when each node was first revealed (for the flash-label effect)
+const nodeRevealTime = {}; // nodeIndex → Date.now()
+
+// Lookup: intelId → short objective label shown on globe
+const intelGlobeLabel = {
+  1: 'FORCE READINESS ELEVATED',
+  2: 'US BASE THREAT PACKAGES',
+  3: 'MISSILE LAUNCHES DETECTED',
+  5: 'HIGH VALUE TARGET MOVEMENT',
+  6: 'TAIWAN INVASION',
+  7: 'PLAAF LAUNCHES DETECTED',
+};
+
+// Which intel is currently selected (null = show all released)
+let activeIntelFilter = null;
+// Node indices that are endpoints of currently visible arcs — computed each frame
+let visibleArcNodeSet = new Set();
+
+function isArcVisible(arc) {
+  // Arcs NEVER show unless that intel is actively selected by the user
+  if (activeIntelFilter === null) return false;
+  if (!isItemReleased(arc.requiredIntel)) return false;
+  return arc.requiredIntel === activeIntelFilter;
+}
+
+function isNodeVisible(n, i) {
+  if (n.requiredIntel < 0) return false; // retired node
+  if (n.requiredIntel === 0) {
+    // Beijing CMC HQ and the player bases are always visible, except on intels that hide them
+    return !(n.hideFor && n.hideFor.includes(activeIntelFilter));
+  }
+  if (n.intels) {
+    // PLARF bases: shown only when one of their intels is selected and released
+    return activeIntelFilter !== null && n.intels.includes(activeIntelFilter) && isItemReleased(activeIntelFilter);
+  }
+  if (!isItemReleased(n.requiredIntel)) return false;
+  // All other nodes only show when their intel is actively selected
+  if (activeIntelFilter === null) return false;
+  return n.requiredIntel === activeIntelFilter || visibleArcNodeSet.has(i);
+}
+
+// Called by the intel timer when an item releases — marks nodes for flash-label
+function onIntelReleasedOnGlobe(intelId) {
+  nodes.forEach((n, i) => {
+    if (n.requiredIntel === intelId) nodeRevealTime[i] = Date.now();
+  });
+}
+
+function project(lat, lon, cx, cy, R) {
+  // Spherical to Cartesian (unit sphere)
+  const phi    = lat * Math.PI / 180;
+  const lambda = lon * Math.PI / 180;
+  let px = Math.cos(phi) * Math.sin(lambda);
+  let py = Math.sin(phi);
+  let pz = Math.cos(phi) * Math.cos(lambda);
+
+  // Y-axis rotation (globeAngle — left/right)
+  const cosA = Math.cos(globeAngle), sinA = Math.sin(globeAngle);
+  const rx = px * cosA + pz * sinA;
+  const rz = -px * sinA + pz * cosA;
+  px = rx; pz = rz;
+
+  // X-axis rotation (globeTilt — up/down)
+  const cosT = Math.cos(globeTilt), sinT = Math.sin(globeTilt);
+  const ry = py * cosT - pz * sinT;
+  const rz2 = py * sinT + pz * cosT;
+  py = ry; pz = rz2;
+
+  return {
+    x:   cx + R * px,
+    y:   cy - R * py,
+    vis: pz          // positive = facing viewer
+  };
+}
+
+function drawArcGreatCircle(ctx, p1, p2, color, w, segments=40) {
+  if (p1.vis < 0 || p2.vis < 0) return;
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w;
+  ctx.globalAlpha = 0.6;
+  let first = true;
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const ix = p1.x + (p2.x - p1.x) * t;
+    const iy = p1.y + (p2.y - p1.y) * t;
+    // arc height
+    const arc = Math.sin(t * Math.PI) * Math.min(Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y)) * 0.35;
+    if (first) { ctx.moveTo(ix, iy - arc); first = false; }
+    else ctx.lineTo(ix, iy - arc);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+/* ── WORLD GEOGRAPHY ── */
+let worldRings = null; // flat array of projected rings [{coords:[{lon,lat},...]}]
+
+async function loadWorld() {
+  try {
+    const [topoRes, topoJS] = await Promise.all([
+      fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'),
+      new Promise(resolve => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js';
+        s.onload = resolve;
+        document.head.appendChild(s);
+      })
+    ]);
+    const world = await topoRes.json();
+    const geojson = topojson.feature(world, world.objects.countries);
+    // Flatten to rings of {lon,lat} pairs for fast per-frame projection
+    const rings = [];
+    geojson.features.forEach(f => {
+      const geom = f.geometry;
+      const polys = geom.type === 'Polygon'      ? [geom.coordinates]
+                  : geom.type === 'MultiPolygon' ? geom.coordinates
+                  : [];
+      polys.forEach(poly => {
+        poly.forEach(ring => {
+          rings.push(ring.map(([lon, lat]) => ({ lon, lat })));
+        });
+      });
+    });
+    worldRings = rings;
+  } catch(e) {
+    console.warn('World data failed to load:', e);
+  }
+}
+loadWorld();
+
+/* ── DRAW LAND RINGS ── */
+function drawLand(cx, cy, R) {
+  if (!worldRings) return;
+
+  // Clip everything to the visible sphere disc
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
+  ctx.clip();
+
+  worldRings.forEach(ring => {
+    // Project ring vertices using the shared project() — picks up both globeAngle and globeTilt
+    const pts = ring.map(({ lon, lat }) => project(lat, lon, cx, cy, R));
+
+    // Skip rings entirely on the back hemisphere
+    if (pts.every(p => p.vis < 0)) return;
+    // Skip rings entirely off-screen (most of them when zoomed in)
+    const CW = canvas.width, CH = canvas.height;
+    let onScreen = false;
+    for (let k = 0; k < pts.length; k++) {
+      const q = pts[k];
+      if (q.x > -20 && q.x < CW + 20 && q.y > -20 && q.y < CH + 20) { onScreen = true; break; }
+    }
+    if (!onScreen && _eTexPx) return;   // keep off-screen land fills when there is no texture
+
+    // Build path — lift pen when crossing behind the globe
+    ctx.beginPath();
+    let penDown = false;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (p.vis < -0.05) {
+        penDown = false;
+        continue;
+      }
+      if (!penDown) { ctx.moveTo(p.x, p.y); penDown = true; }
+      else          { ctx.lineTo(p.x, p.y); }
+    }
+    // Close only when the polygon doesn't straddle the horizon
+    const allVis = pts.every(p => p.vis >= -0.05);
+    if (allVis) ctx.closePath();
+
+    if (!_eTexPx) { ctx.fillStyle = '#0e2338'; ctx.fill(); }
+    ctx.strokeStyle = 'rgba(200,220,255,0.75)';
+    ctx.lineWidth   = 0.65;
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+/* ── DRAW GRATICULE LINES ── */
+function drawGraticule(cx, cy, R) {
+
+  // Latitude parallels
+  ctx.globalAlpha = 0.12;
+  for (let lat = -60; lat <= 60; lat += 30) {
+    ctx.beginPath();
+    let first = true;
+    for (let lon = -180; lon <= 180; lon += 3) {
+      const p = project(lat, lon, cx, cy, R);
+      if (p.vis < 0) { first = true; continue; }
+      if (first) { ctx.moveTo(p.x, p.y); first = false; }
+      else        ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = '#2f7fe8';
+    ctx.lineWidth   = 0.5;
+    ctx.stroke();
+  }
+
+  // Equator — slightly brighter
+  ctx.globalAlpha = 0.22;
+  ctx.beginPath();
+  let eqFirst = true;
+  for (let lon = -180; lon <= 180; lon += 2) {
+    const p = project(0, lon, cx, cy, R);
+    if (p.vis < 0) { eqFirst = true; continue; }
+    if (eqFirst) { ctx.moveTo(p.x, p.y); eqFirst = false; }
+    else          ctx.lineTo(p.x, p.y);
+  }
+  ctx.strokeStyle = '#2f7fe8';
+  ctx.lineWidth   = 0.7;
+  ctx.stroke();
+
+  // Longitude meridians
+  ctx.globalAlpha = 0.10;
+  for (let lon = 0; lon < 360; lon += 30) {
+    ctx.beginPath();
+    let mFirst = true;
+    for (let lat = -90; lat <= 90; lat += 3) {
+      const p = project(lat, lon, cx, cy, R);
+      if (p.vis < 0) { mFirst = true; continue; }
+      if (mFirst) { ctx.moveTo(p.x, p.y); mFirst = false; }
+      else         ctx.lineTo(p.x, p.y);
+    }
+    ctx.strokeStyle = '#2f7fe8';
+    ctx.lineWidth   = 0.4;
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+let animT = 0;
+function drawAll() {
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const R  = Math.min(W, H) * 0.38 * zoomLevel;
+  ctx.clearRect(0, 0, W, H);
+
+  // 1 ── Ocean (globe body gradient)
+  const grad = ctx.createRadialGradient(cx - R*0.25, cy - R*0.2, R*0.05, cx, cy, R);
+  grad.addColorStop(0,   '#08182e');
+  grad.addColorStop(0.55,'#05101d');
+  grad.addColorStop(1,   '#020609');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // 2 ── Land masses
+  drawTextureSphere(cx, cy, R);
+  drawLand(cx, cy, R);
+
+  // 3 ── Graticule grid (over land, under nodes)
+  drawGraticule(cx, cy, R);
+
+  // 4 ── Terminator shadow (day/night divide, subtle)
+  const termGrad = ctx.createRadialGradient(cx + R*0.5, cy - R*0.1, 0, cx, cy, R);
+  termGrad.addColorStop(0,   'transparent');
+  termGrad.addColorStop(0.6, 'transparent');
+  termGrad.addColorStop(1,   'rgba(2,6,12,0.55)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = termGrad;
+  ctx.fill();
+
+  // 5 ── Globe rim
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  const rimGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  rimGrad.addColorStop(0,   'rgba(47,127,232,0.5)');
+  rimGrad.addColorStop(0.5, 'rgba(30,80,150,0.2)');
+  rimGrad.addColorStop(1,   'rgba(10,30,60,0.6)');
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 6 ── Projected node positions
+  const projected = nodes.map(n => project(n.lat, n.lon, cx, cy, R));
+
+  // 7 ── Arcs (only visible ones)
+  // Pre-compute arc endpoint set so isNodeVisible can include arc endpoints
+  visibleArcNodeSet = new Set();
+  arcs.forEach(arc => { if (isArcVisible(arc)) { visibleArcNodeSet.add(arc.from); visibleArcNodeSet.add(arc.to); } });
+
+  arcs.forEach(arc => {
+    if (!isArcVisible(arc)) return;
+    const p1 = projected[arc.from];
+    const p2 = projected[arc.to];
+    drawArcGreatCircle(ctx, p1, p2, arc.color, arc.w);
+
+    if (p1.vis > 0 && p2.vis > 0) {
+      const numPackets = arc.packets || 1;
+      for (let pk = 0; pk < numPackets; pk++) {
+        const t = (animT + arc.from * 0.3 + pk / numPackets) % 1;
+        const px = p1.x + (p2.x - p1.x) * t;
+        const arc_h = Math.sin(t * Math.PI) * Math.min(Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y)) * 0.35;
+        const py = p1.y + (p2.y - p1.y) * t - arc_h;
+        const dotR = numPackets > 1 ? 2.0 : 2.5;
+        ctx.beginPath();
+        ctx.arc(px, py, dotR, 0, Math.PI * 2);
+        ctx.fillStyle = arc.color;
+        ctx.globalAlpha = 0.85;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+  });
+
+  // 7b ── SAM range rings (HVT intel selected)
+  if (activeIntelFilter === 5 && isItemReleased(5)) drawSAMRings(cx, cy, R);
+
+  // 8 ── Nodes — two passes: dots first, then labels with collision detection
+  const REVEAL_DURATION = 10000;
+
+  // Collect all visible nodes with projected positions
+  const visNodes = [];
+  nodes.forEach((n, i) => {
+    if (!isNodeVisible(n, i)) return;
+    const p = projected[i];
+    if (p.vis < -0.1) return;
+    const revealAge    = nodeRevealTime[i] ? Date.now() - nodeRevealTime[i] : Infinity;
+    const justRevealed = revealAge < REVEAL_DURATION;
+    const revealFade   = justRevealed ? Math.max(0, 1 - revealAge / REVEAL_DURATION) : 0;
+    visNodes.push({ n, i, p, justRevealed, revealFade });
+  });
+
+  // PASS 1 — draw all dots and pulse rings (no labels yet)
+  visNodes.forEach(({ n, i, p, justRevealed, revealFade }) => {
+    const alpha = Math.max(0.25, p.vis);
+
+    // Pulse ring
+    if (n.active || justRevealed) {
+      const pulse = (Math.sin(animT * Math.PI * 2 + i) + 1) / 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, n.r + 4 + pulse * 6, 0, Math.PI * 2);
+      ctx.strokeStyle = justRevealed ? '#ffffff' : n.color;
+      ctx.lineWidth   = justRevealed ? 1.5 : 1;
+      ctx.globalAlpha = (1 - pulse) * (justRevealed ? 0.7 : 0.45) * alpha;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Drop shadow
+    ctx.beginPath();
+    ctx.arc(p.x + 1, p.y + 1, n.r + 1, 0, Math.PI * 2);
+    ctx.fillStyle   = 'rgba(0,0,0,0.5)';
+    ctx.globalAlpha = alpha * 0.6;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (n.vacant) {
+      // ── Vacant berth: hollow circle with dashed stroke and ? centre ──────
+      const slowPulse = (Math.sin(animT * Math.PI + i) + 1) / 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle   = 'rgba(20,25,38,0.85)';
+      ctx.globalAlpha = alpha;
+      ctx.fill();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#e83a3a';
+      ctx.lineWidth   = 1.5;
+      ctx.globalAlpha = (0.4 + slowPulse * 0.6) * alpha;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      // Question mark in centre
+      ctx.font = `bold ${n.r + 2}px JetBrains Mono, monospace`;
+      ctx.fillStyle   = '#e83a3a';
+      ctx.globalAlpha = (0.5 + slowPulse * 0.5) * alpha;
+      ctx.textAlign   = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', p.x, p.y);
+      ctx.textAlign   = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.globalAlpha = 1;
+    } else {
+      // Node body (standard)
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle   = n.color;
+      ctx.globalAlpha = alpha;
+      ctx.fill();
+      ctx.strokeStyle = justRevealed ? '#ffffff' : 'rgba(255,255,255,0.7)';
+      ctx.lineWidth   = justRevealed ? 1.5 : 0.8;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  });
+
+  // PASS 2 — labels with collision detection
+  // Priority order: recently-revealed > large r > active > others
+  const labelOrder = [...visNodes].sort((a, b) => {
+    if (a.justRevealed !== b.justRevealed) return a.justRevealed ? -1 : 1;
+    if (a.n.requiredIntel === 0 && b.n.requiredIntel !== 0) return -1;
+    if (a.n.requiredIntel !== 0 && b.n.requiredIntel === 0) return 1;
+    return b.n.r - a.n.r;
+  });
+
+  // Labels are shown when: an intel filter is active, zoom >= 1.5, or node just revealed
+  const labelsEnabled = activeIntelFilter !== null || zoomLevel >= 1.5;
+
+  // Collision registry — screen-space bounding boxes of drawn labels
+  const usedRects = [];
+  function overlaps(lx, ly, lw, lh) {
+    const pad = 5;
+    for (const r of usedRects) {
+      if (lx - pad       < r.x + r.w &&
+          lx + lw + pad  > r.x       &&
+          ly - lh - pad  < r.y       &&
+          ly + pad       > r.y - r.h) return true;
+    }
+    return false;
+  }
+
+  ctx.font = '600 10px Inter, sans-serif';
+
+  labelOrder.forEach(({ n, i, p, justRevealed, revealFade }) => {
+    if (p.vis <= 0.15) return;
+    const alpha    = Math.max(0.25, p.vis);
+    const objLabel = intelGlobeLabel[n.requiredIntel] || '';
+    const geoLabel = n.label;
+
+    if (justRevealed && objLabel && nodes.findIndex(m => m.requiredIntel === n.requiredIntel) === i) {
+      // ── Objective banner — always shown, fades out ──
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      const tw = ctx.measureText(objLabel).width;
+      const lx = p.x - tw / 2;
+      const ly = p.y - n.r - 14;
+
+      ctx.fillStyle   = 'rgba(10,5,5,0.92)';
+      ctx.globalAlpha = revealFade * alpha;
+      ctx.beginPath();
+      ctx.roundRect(lx - 5, ly - 11, tw + 10, 15, 3);
+      ctx.fill();
+
+      ctx.fillStyle = n.color;
+      ctx.beginPath();
+      ctx.roundRect(lx - 5, ly - 11, 3, 15, [3, 0, 0, 3]);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(objLabel, lx, ly);
+      ctx.globalAlpha = 1;
+
+      // Register to prevent other labels landing on top of it
+      usedRects.push({ x: lx - 5, y: ly, w: tw + 10, h: 15 });
+
+      // Small geo sub-label below node
+      ctx.font = '500 9px Inter, sans-serif';
+      const gw = ctx.measureText(geoLabel).width;
+      ctx.fillStyle   = '#7a9bbf';
+      ctx.globalAlpha = revealFade * alpha * 0.75;
+      ctx.fillText(geoLabel, p.x - gw / 2, p.y + n.r + 12);
+      ctx.globalAlpha = 1;
+      ctx.font = '600 10px Inter, sans-serif';
+
+    } else if (labelsEnabled) {
+      // ── Standard geographic label ──
+      const tw = ctx.measureText(geoLabel).width;
+      // Alternate label above/below node based on index to separate nearby bases
+      const above = (i % 2 === 0);
+      const lx = p.x + n.r + 5;
+      const ly = above ? p.y - n.r - 5 : p.y + n.r + 12;
+      const lw = tw + 6;
+      const lh = 13;
+
+      // Skip collision check when a filter is active — fewer nodes visible so all labels fit
+      if (activeIntelFilter === null && overlaps(lx - 3, ly, lw, lh)) return;
+
+      usedRects.push({ x: lx - 3, y: ly, w: lw, h: lh });
+
+      ctx.fillStyle   = 'rgba(7,9,15,0.82)';
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.roundRect(lx - 3, ly - lh + 3, lw, lh, 2);
+      ctx.fill();
+
+      // Thin left accent bar matching node colour
+      ctx.fillStyle = n.color;
+      ctx.beginPath();
+      ctx.roundRect(lx - 3, ly - lh + 3, 2, lh, [2, 0, 0, 2]);
+      ctx.fill();
+
+      ctx.fillStyle   = '#d4dff0';
+      ctx.fillText(geoLabel, lx + 2, ly);
+      ctx.globalAlpha = 1;
+    }
+  });
+
+  // 8b ── PLAAF squadron tracks (intel 7 selected)
+  if (activeIntelFilter === 7 && isItemReleased(7)) drawSquadrons(cx, cy, R);
+  if (activeIntelFilter === 6 && isItemReleased(6)) drawSquadrons(cx, cy, R, InvasionSquadrons, InvasionAircraft, true);
+
+  // 9 ── Atmosphere edge glow (outermost)
+  const atmGrad = ctx.createRadialGradient(cx, cy, R * 0.88, cx, cy, R * 1.08);
+  atmGrad.addColorStop(0,   'rgba(20,80,160,0.0)');
+  atmGrad.addColorStop(0.5, 'rgba(20,80,160,0.08)');
+  atmGrad.addColorStop(1,   'rgba(20,80,160,0.0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.08, 0, Math.PI * 2);
+  ctx.fillStyle = atmGrad;
+  ctx.fill();
+}
+
+// Slow rotation
+// Globe focus state — set by openIntelDetail(), cleared on close/drag
+let globeFocusTgt = null;
+
+let lastT = 0, lastGlobeDraw = 0;
+function animate(ts) {
+  const dt = (ts - lastT) / 1000;
+  lastT = ts;
+
+  if (globeFocusTgt && !dragging) {
+    // Smooth lerp toward focus target (stop auto-rotate while focusing)
+    const spd = 4.0 * dt;
+    // Shortest-path angle interpolation
+    let da = globeFocusTgt.angle - globeAngle;
+    while (da >  Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    globeAngle += da * Math.min(1, spd);
+    globeTilt  += (globeFocusTgt.tilt - globeTilt)  * Math.min(1, spd);
+    zoomLevel  += (globeFocusTgt.zoom - zoomLevel)  * Math.min(1, spd * 0.8);
+
+    // Snap when close enough
+    if (Math.abs(da) < 0.002 && Math.abs(globeFocusTgt.tilt - globeTilt) < 0.002 && Math.abs(globeFocusTgt.zoom - zoomLevel) < 0.02) {
+      globeAngle = globeFocusTgt.angle;
+      globeTilt  = globeFocusTgt.tilt;
+      zoomLevel  = globeFocusTgt.zoom;
+      globeFocusTgt = null;
+    }
+  } else if (!globeFocusTgt && activeIntelFilter === null) {
+    // Resume slow auto-rotation when idle (paused while an intel is open)
+    globeAngle += dt * 0.015;
+  }
+
+  animT = (animT + dt * 0.18) % 1;
+  if (!(acFeedKey && acFeedUseModel) || ts - lastGlobeDraw > 66) { drawAll(); lastGlobeDraw = ts; }
+  updateCRSReadout(ts);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Live crosshair readout: the lat/lon the globe is centred on, plus a camera
+// "altitude" derived from zoom. Throttled to ~5 Hz so dragging stays smooth.
+let _lastCRS = 0;
+function updateCRSReadout(ts) {
+  if (ts - _lastCRS < 200) return;
+  _lastCRS = ts;
+  const el = document.getElementById('crsReadout');
+  if (!el) return;
+  // globeAngle = -(lon in rad); globeTilt ≈ (lat in rad).
+  let lon = -globeAngle * 180 / Math.PI;
+  lon = ((lon + 180) % 360 + 360) % 360 - 180;           // wrap to [-180,180]
+  let lat = Math.max(-90, Math.min(90, globeTilt * 180 / Math.PI));
+  const ns = lat >= 0 ? 'N' : 'S';
+  const ew = lon >= 0 ? 'E' : 'W';
+  const alt = Math.round(3800 / zoomLevel / 10) * 10;    // ~3800 km at default zoom
+  el.textContent = 'CRS: ' + Math.abs(lat).toFixed(1) + '°' + ns + ' ' +
+                   Math.abs(lon).toFixed(1) + '°' + ew + ' · ALT: ' +
+                   alt.toLocaleString('en-US') + ' km';
+}
+
+// Free drag — clears focus so user takes control
+let dragging = false, dragX = 0, dragY = 0;
+canvas.addEventListener('mousedown', e => { dragging = true; dragX = e.clientX; dragY = e.clientY; globeFocusTgt = null; });
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  globeAngle += (e.clientX - dragX) * 0.005;
+  globeTilt  += (e.clientY - dragY) * 0.005;
+  globeTilt   = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, globeTilt)); // clamp poles
+  dragX = e.clientX;
+  dragY = e.clientY;
+});
+window.addEventListener('mouseup', () => dragging = false);
+
+// Mouse-wheel / touchpad zoom
+// Normalise across input types: mouse wheels report large line/page deltas,
+// touchpads report many tiny pixel deltas. We cap each event's effective step
+// and zoom multiplicatively so both feel equally responsive.
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  let delta = e.deltaY;
+  if (e.deltaMode === 1) delta *= 16;      // lines -> approx px
+  else if (e.deltaMode === 2) delta *= 400; // pages -> approx px
+  // Clamp per-event magnitude so a single big mouse notch and a flurry of
+  // small touchpad ticks land in the same usable range.
+  delta = Math.max(-80, Math.min(80, delta));
+  // Multiplicative step: constant perceived zoom speed at any zoom level.
+  const factor = Math.exp(-delta * 0.01);
+  zoomLevel = Math.max(0.4, Math.min(6.0, zoomLevel * factor));
+}, { passive: false });
+
+/* ── MINI BAR CHART — intercept activity ── */
+const miniBar = document.getElementById('miniBarChart');
+// Sparse until Intercepts start arriving, then spikes on intercept days
+const events  = [0,0,0,0,1,0,2,0,1,0,0,3,0,2,0,0,4,0,0,2,3,0,0,5,0,0,7,0,9,8];
+const maxE = Math.max(...events);
+events.forEach((v) => {
+  const b = document.createElement('div');
+  b.className = 'mini-bar' + (v > 6 ? ' hi' : (v > 3 ? ' event' : ''));
+  b.style.height = Math.max(2, (v / maxE) * 28) + 'px';
+  miniBar.appendChild(b);
+});
+
+/* ── NAV TABS ── */
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+
+/* ── TOOL BUTTONS ── */
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.closest('.tool-group');
+    if (!group) return;
+    group.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+/* ══════════════════════════════════════════════════════════
+   INTEL TIMER SYSTEM
+   Each item fires 1 minute before the corresponding intercept
+   in Cyber.html:
+     Intercept times (min from start): 5, 8, 16, 26, 38, 52
+     Intel alert times (min):       4, 7, 12 (missiles, own timer), 15, 25, 37, 51
+══════════════════════════════════════════════════════════ */
+
+const GOTHAM_KEY = 'GOTHAM_INTEL_STATE_v1';
+
+const intelItems = [
+  {
+    id: 1,
+    name:     'INTEL — FORCE READINESS ELEVATED',
+    sub:      'PLA forces moving to designated staging areas',
+    priority: 'HIGH',
+    tagClass: 'tag-warn',
+    timeMin:  4,
+    sigKey:   'sig001ReleaseTime',
+    rpKey:    'Force readiness elevated',
+    rpSub:    'Eastern Theater HQ (Nanjing) · Southern Theater HQ (Guangzhou) · 72nd Group Army',
+    tlText:   'Force readiness elevated',
+    tlColor:  'var(--warn)',
+  },
+  {
+    id: 2,
+    name:     'INTEL — US BASE THREAT PACKAGES',
+    sub:      'US bases in W. Pacific designated priority objectives',
+    priority: 'CRITICAL',
+    tagClass: 'tag-danger',
+    timeMin:  16,
+    sigKey:   'sig002ReleaseTime',
+    rpKey:    'US base threat packages',
+    rpSub:    'PLARF DF-26 · PLARF DF-21D · CJ-10 Cruise Missiles · H-6K Strike Packages',
+    tlText:   'US base threat packages',
+    tlColor:  'var(--danger)',
+  },
+  {
+    id: 3,
+    name:     'INTEL — MISSILE LAUNCHES DETECTED',
+    sub:      'PLARF ballistic and cruise missile launches confirmed — targets unknown',
+    priority: 'CRITICAL',
+    tagClass: 'tag-danger',
+    timeMin:  20,
+    timerMin: 20,           // own timer — T+20, 3 min after SIG-002, not tied to a Cyber intercept
+    noIntercept: true,
+    rpKey:    'Missile launches detected',
+    rpSub:    'PLARF Launch Confirmed · Type: Ballistic + Cruise · Quantity: 1,100+ · Target: UNKNOWN',
+    tlText:   'Missile launches detected',
+    tlColor:  'var(--danger)',
+  },
+  {
+    id: 5,
+    name:     'INTEL — HIGH VALUE TARGET MOVEMENT',
+    sub:      'PLA AF Commander on the move — destination unknown',
+    priority: 'CRITICAL',
+    tagClass: 'tag-danger',
+    timeMin:  31,
+    sigKey:   'sig003ReleaseTime',
+    rpKey:    'High value target movement',
+    rpSub:    'PLA AF Commander · Departed PLAAF HQ, Beijing · Destination: UNKNOWN',
+    tlText:   'High value target movement',
+    tlColor:  'var(--danger)',
+  },
+  {
+    id: 6,
+    name:     'INTEL — TAIWAN INVASION',
+    sub:      'Naval, air & ground op order issued — Taiwan shorelines',
+    priority: 'CRITICAL',
+    tagClass: 'tag-danger',
+    timeMin:  42,
+    sigKey:   'sig004ReleaseTime',
+    rpKey:    'Taiwan invasion',
+    rpSub:    'PLAN Amphibious Fleet · PLA 73rd & 74th Group Armies · PLAAF — 9 aircraft types, numbers UNKNOWN',
+    tlText:   'Taiwan invasion',
+    tlColor:  'var(--danger)',
+  },
+  {
+    id: 7,
+    name:     'INTEL — PLAAF LAUNCHES DETECTED',
+    sub:      'Multiple squadrons airborne from Eastern Theater air bases — heading northeast',
+    priority: 'CRITICAL',
+    tagClass: 'tag-danger',
+    timeMin:  50,
+    sigKey:   'sig005ReleaseTime',
+    rpKey:    'PLAAF launches detected',
+    rpSub:    'H-6K · J-16 · J-20 · KJ-500 — Eastern Theater air bases',
+    tlText:   'PLAAF launches detected',
+    tlColor:  'var(--danger)',
+  },
+];
+
+/* ── State ── */
+// Only alertShown[] is persisted — tracks which popup alerts have fired.
+// "Released" (card visible) is computed live from intelFireTimes each frame.
+let intelState = { alertShown: [], fireTimes: {} };
+
+function isItemReleased(itemId) {
+  const ft = intelFireTimes[itemId];
+  return ft != null && Date.now() >= ft;
+}
+
+// Cyber.html stores absolute SIGINT release timestamps in this key.
+// Intel.html reads them directly so both apps share the same clock.
+const CYBER_KEY = 'JTF_CYBER_TERMINAL_STATE_LITE_v1';
+
+// Absolute timestamps at which each intel item fires (1 min before its SIGINT).
+// Populated by syncWithCyber() — falls back to local clock if Cyber hasn't started.
+let intelFireTimes = {};
+
+function getCyberState() {
+  try { return JSON.parse(localStorage.getItem(CYBER_KEY)) || null; }
+  catch(e) { return null; }
+}
+
+// Fire time for one intel item, from Cyber's clock.
+//  - sigKey items fire 1 minute before their SIGINT.
+//  - timerMin items run on their own timer: T+timerMin from exercise start
+//    (exercise start = SIG-001 release − 5 min, matching Cyber's schedule).
+function itemFireTime(item, cyber) {
+  if (!cyber) return null;
+  if (item.timerMin != null) {
+    return cyber.sig001ReleaseTime
+      ? cyber.sig001ReleaseTime - (5 * 60 * 1000) + item.timerMin * 60 * 1000
+      : null;
+  }
+  return cyber[item.sigKey] ? cyber[item.sigKey] - (60 * 1000) : null;
+}
+
+function syncWithCyber() {
+  const cyber   = getCyberState();
+  // Cyber's clock is "live" once the exercise has started (SIG-001 anchored).
+  // When it is live, that clock is the ONLY source of truth: any fire times or
+  // release history saved on THIS machine from a previous run are ignored, so a
+  // late-joining Intel screen shows exactly what the current exercise has released.
+  const cyberLive = !!(cyber && cyber.sig001ReleaseTime);
+
+  intelItems.forEach((item) => {
+    const cft = itemFireTime(item, cyber);
+    if (cft) {
+      // Cyber has a timestamp — always trust it, no time-window gate.
+      const ft = cft;
+      intelFireTimes[item.id]       = ft;
+      intelState.fireTimes[item.id] = ft;   // persist so refresh restores state
+    } else if (cyberLive) {
+      // Cyber is running but has NOT released this item yet — purge any stale
+      // fire time left over from a previous exercise on this machine so it
+      // cannot appear released.
+      delete intelFireTimes[item.id];
+      delete intelState.fireTimes[item.id];
+    } else if (intelState.fireTimes[item.id]) {
+      // No live Cyber — fall back to the fire time saved from last session.
+      intelFireTimes[item.id] = intelState.fireTimes[item.id];
+    }
+    // If neither available, fire time stays null (Cyber never started).
+  });
+
+  saveIntelState(); // always persist the latest fire times
+}
+
+function saveIntelState() {
+  try { localStorage.setItem(GOTHAM_KEY, JSON.stringify(intelState)); } catch(e) {}
+}
+function loadIntelState() {
+  try {
+    const s = localStorage.getItem(GOTHAM_KEY);
+    if (s) intelState = JSON.parse(s);
+  } catch(e) {}
+}
+
+loadIntelState();
+// Restore fire times immediately from saved state before any sync
+intelFireTimes = Object.assign({}, intelState.fireTimes);
+syncWithCyber();
+
+// Revalidate released[] against actual fire times.
+// Strips any items that were saved from a previous session but whose
+// fire time hasn't passed yet in the CURRENT Cyber.html exercise.
+// (released is now computed live — no stored array to revalidate)
+
+/* ── Render all intel cards ── */
+/* ══════════════════════════════════════════════════════════
+   INTEL DETAIL DATA
+   Defines the content shown in the detail modal when an
+   analyst clicks a released intel card.
+══════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════
+   INTEL DETAIL DATA  —  all 6 items
+   Each item uses typed sections: 'text' | 'movements' | 'list'
+══════════════════════════════════════════════════════════ */
+const intelDetails = {
+  1: {
+    name: 'FORCE READINESS ELEVATED', priority: 'HIGH', tagClass: 'tag-warn',
+    classification: 'TS // SI // NOFORN',
+    globeFocus: { angle: -(119.5 * Math.PI/180), tilt: 0.45, zoom: 2.2 },  // Fujian coast
+    sections: [
+      { label: 'Intelligence Assessment', type: 'text',
+        content: 'PLA Eastern and Southern Theater Commands have initiated broad-based force mobilization. Ground maneuver, logistics, and air units are displacing from interior garrisons to forward coastal staging bases along the Fujian and Guangdong coasts — positions consistent with pre-operation concentration.' },
+      { label: 'Observed Movements', type: 'movements', note: '● = flow density',
+        items: [
+          { from: 'Eastern Theater HQ — Nanjing', to: 'Pingtan Island',       packets: 5 },
+          { from: 'Eastern Theater HQ — Nanjing', to: 'Longtian / Huian AB',  packets: 4 },
+          { from: 'Eastern Theater HQ — Nanjing', to: 'Zhoushan Naval Base',  packets: 3 },
+          { from: 'Southern Theater — Guangzhou',  to: 'Xiamen Naval Staging', packets: 4 },
+          { from: 'Southern Theater — Guangzhou',  to: 'Shantou — S. Flank',  packets: 3 },
+        ]},
+      { label: 'Activated Staging Bases', type: 'list',
+        items: [
+          { name: 'Pingtan Island',      sub: '220 km from Taiwan — primary amphibious concentration point' },
+          { name: 'Longtian / Huian AB', sub: 'Primary PLA AF forward staging, Fujian coast' },
+          { name: 'Xiamen / Zhangzhou',  sub: 'Naval surface and ground forces assembly area' },
+          { name: 'Zhoushan Naval Base', sub: 'Northern naval grouping, East China Sea' },
+          { name: 'Shantou',             sub: 'Southern flank assembly, Guangdong coast' },
+        ]},
+      { label: 'Significance', type: 'text',
+        content: 'Force posture consistent with final pre-operation staging. Concentration density and displacement speed suggest readiness window within weeks. Cross-strait operation assessment: active monitoring required.' },
+    ]
+  },
+  2: {
+    name: 'US BASE THREAT PACKAGES', priority: 'CRITICAL', tagClass: 'tag-danger',
+    classification: 'TS // SI // NOFORN',
+    globeFocus: { angle: -(118 * Math.PI/180), tilt: 0.30, zoom: 1.0 },   // Full first island chain + Diego Garcia
+    sections: [
+      { label: 'Intelligence Assessment', type: 'text',
+        content: 'Indicators confirm PLA Western Theater Strike Command has developed operational packages targeting US forward military infrastructure in the Western Pacific. Multiple installations across the first island chain and key support nodes have been flagged as potential objectives. Priority target designation is encrypted — decrypt the corresponding intercept on the cyber terminal to identify confirmed Priority 1 targets.' },
+      { label: 'Highlighted Installations', type: 'list',
+        items: [
+          { name: 'First Island Chain — Japan',       sub: 'Multiple US naval and air installations flagged — specifics encrypted' },
+          { name: 'First Island Chain — Korea',       sub: 'US air combat bases assessed as at-risk — priority ranking pending' },
+          { name: 'First Island Chain — Philippines', sub: 'US access and logistics sites highlighted — classification pending' },
+          { name: 'Diego Garcia',                      sub: 'US Naval Support Facility — Indian Ocean logistics and strategic strike staging' },
+          { name: 'Andersen AFB — Guam',               sub: 'USAF strategic bomber base — second island chain anchor node' },
+          { name: 'Yokota Air Base — Japan',           sub: 'USAF hub near Tokyo — command, airlift, and ISR operations' },
+          { name: 'MCAS Iwakuni — Japan',              sub: 'USMC / USAF tactical air — western Japan strike and ISR platform' },
+          { name: 'Camp Humphreys — South Korea',      sub: 'Largest US overseas base — US Army Korea HQ and aviation assets' },
+        ]},
+      { label: 'Analyst Action Required', type: 'text',
+        content: '⚠ Priority target ranking and specific base designations are encrypted in the intercepted transmission. Decrypt the corresponding SIGINT on the cyber terminal to reveal confirmed Priority 1 strike objectives.' },
+      { label: 'Significance', type: 'text',
+        content: 'Strike packages targeting forward basing infrastructure are consistent with a strategy to delay US intervention during the opening phase. All bases pulsing on the globe are within the assessed threat envelope — specific priority order requires decryption to confirm.' },
+    ]
+  },
+  3: {
+    name: 'MISSILE LAUNCHES DETECTED', priority: 'CRITICAL', tagClass: 'tag-danger',
+    classification: 'TS // SI // NOFORN',
+    globeFocus: { angle: -(119 * Math.PI/180), tilt: 0.55, zoom: 1.4 },
+    sections: [
+      { label: 'Intelligence Assessment', type: 'text',
+        content: 'SIGINT and overhead collection confirms PLA Rocket Force has initiated ballistic and cruise missile launches. Multiple launch events detected from confirmed PLARF operating areas along the Fujian coast and interior. Missile types include ballistic and land-attack cruise variants. Target designations are unknown — intercept decryption ongoing.' },
+      { label: 'Launch Summary', type: 'list',
+        items: [
+          { name: 'Launch Status',   sub: 'CONFIRMED — PLARF launch sequence active' },
+          { name: 'Missile Types',   sub: 'Ballistic (assessed DF-series) + Cruise (assessed CJ-10 / YJ variants)' },
+          { name: 'Quantity',        sub: '1,100+ missiles across Base 61 and Base 65 — count still rising as collection completes' },
+          { name: 'Target(s)',       sub: '⚠ UNKNOWN — decrypt ongoing. Assume all first-island-chain assets at risk.' },
+          { name: 'Flight Time Est.', sub: 'DF-series: 7 min to first island chain targets. CJ-10: variable.' },
+        ]},
+      { label: 'Analyst Action Required', type: 'text',
+        content: '⚠ Target designations are encrypted. All forward-based assets should assume imminent threat and initiate force protection measures. Decrypt the corresponding SIGINT intercept for target confirmation. Do not wait for target confirmation before initiating force protection.' },
+      { label: 'Significance', type: 'text',
+        content: 'Missile launches indicate transition from posturing to active strike operations. Until target designations are confirmed, all US and allied assets in the Western Pacific should be treated as at risk. DEFCON posture and base force protection measures should be escalated immediately.' },
+    ]
+  },
+  5: {
+    name: 'High Value Target', priority: 'CRITICAL', tagClass: 'tag-danger',
+    classification: 'TS // SI // NOFORN',
+    globeFocus: { angle: -(116.4 * Math.PI/180), tilt: 0.66, zoom: 6.0 },   // Beijing — last known position + air defense rings
+    sections: [
+      { label: 'Intelligence Assessment', type: 'text',
+        content: 'The PLA Air Force Commander (CODENAME: DRAGON) has departed PLAAF Headquarters in Beijing. Movement is confirmed, but the destination has not been identified. Unsecured communications associated with the Commander\'s staff are going silent. A related intercept is expected — Cyber is tasked to decrypt it and determine where he is going.' },
+      { label: 'Movement', type: 'movements', note: '',
+        items: [
+          { from: 'Beijing — PLAAF HQ (last known)', to: 'UNKNOWN — pending SIGINT decrypt' },
+        ]},
+      { label: 'Key Indicators', type: 'list',
+        items: [
+          { name: 'Departure Confirmed',     sub: 'Commander (DRAGON) and senior staff left PLAAF HQ — mode of travel unconfirmed' },
+          { name: 'Communications Blackout', sub: 'Unsecured channels silenced — transition to hardened military links' },
+          { name: 'Leadership Dispersal',    sub: 'Pattern consistent with D-Day minus 24-72 hour protocols' },
+          { name: 'Destination',             sub: 'UNKNOWN — awaiting Cyber decrypt' },
+        ]},
+      { label: 'Significance', type: 'text',
+        content: 'The DRAGON moving to an undisclosed location is a strong indicator of imminent operations. Historical precedent suggests this step is taken 24-72 hours before planned execution. Locating the Commander is a priority intelligence requirement.' },
+    ]
+  },
+  6: {
+    name: 'TAIWAN INVASION', priority: 'CRITICAL', tagClass: 'tag-danger',
+    classification: 'TS // SI // NOFORN',
+    globeFocus: { angle: -(119.4 * Math.PI/180), tilt: 0.47, zoom: 7.5 },   // Taiwan + launching air bases
+    sections: [
+      { label: 'Intelligence Assessment', type: 'text',
+        content: 'A coordinated tri-service operation order has been issued for seizure of Taiwan\'s shorelines. Naval forces are to establish a blockade around the island, air forces are to achieve air superiority and suppress coastal defenses, and ground forces are to conduct amphibious landings before advancing inland to isolate Taipei.' },
+      { label: 'Operational Thrusts', type: 'movements', note: '● = assessed force density',
+        items: [
+          { from: 'Pingtan Island / Fujian Coast', to: 'Western Shoreline — Taichung',       packets: 5 },
+          { from: 'Xiamen / Zhangzhou',            to: 'Southern Shoreline — Kaohsiung',     packets: 5 },
+          { from: 'Zhoushan Naval Group',           to: 'Northern Approach — Keelung blockade', packets: 3 },
+          { from: 'CV-17 (assessed position)',      to: 'Taiwan Strait — air and fire cover',  packets: 4 },
+        ]},
+      { label: 'Air Picture', type: 'text',
+        content: 'Large-scale PLAAF launches detected from Eastern and Southern Theater air bases: fighters, bombers, airborne early warning, special mission aircraft and heavy airlift heading for the Strait. Nine aircraft types identified — numbers are UNKNOWN pending decrypt of the corresponding intercept. See Adversary Assets.' },
+      { label: 'Phase Objectives', type: 'list',
+        items: [
+          { name: 'Phase 1 — Blockade',      sub: 'Seal Kaohsiung and Keelung, clear maritime lanes for landing fleet' },
+          { name: 'Phase 2 — Air Supremacy', sub: 'Air superiority over strait, suppress coastal defense installations' },
+          { name: 'Phase 3 — Landings',      sub: 'Establish beachheads near Taichung and Kaohsiung' },
+          { name: 'Phase 4 — Isolation',     sub: 'Advance inland, sever Taipei and government continuity' },
+        ]},
+      { label: 'Significance', type: 'text',
+        content: 'This is the invasion order. All PLA components are formally tasked. Execution is pending final Central Military Commission authorization. Estimated D-Day window: imminent. All allied assets should be placed at maximum readiness immediately.' },
+    ]
+  },
+  7: {
+    name: 'PLAAF LAUNCHES DETECTED', priority: 'CRITICAL', tagClass: 'tag-danger',
+    classification: 'TS // SI // NOFORN',
+    globeFocus: { angle: -(120.8 * Math.PI/180), tilt: 0.54, zoom: 4.8 },   // Eastern Theater bases → Yellow Sea
+    sections: [
+      { label: 'Intelligence Assessment', type: 'text',
+        content: 'Multiple PLA Air Force squadrons have launched from Eastern Theater air bases in Anhui, Zhejiang and Fujian. Radar tracks show bombers, fighters and airborne early warning aircraft heading northeast toward the Yellow Sea. Target and intent are not confirmed — awaiting decrypt of the corresponding intercept.' },
+      { label: 'Tracks', type: 'movements', note: '',
+        items: [
+          { from: 'Anqing AB',   to: 'Yellow Sea — heading northeast' },
+          { from: 'Wuhu AB',     to: 'Yellow Sea — heading northeast' },
+          { from: 'Luqiao AB',   to: 'Yellow Sea — heading northeast' },
+          { from: 'Longtian AB', to: 'Yellow Sea — heading northeast' },
+          { from: 'Wuyishan AB', to: 'Yellow Sea approach — holding' },
+        ]},
+      { label: 'Significance', type: 'text',
+        content: 'The mix of bombers, escorts and airborne early warning indicates an organized package, not a routine patrol. See Adversary Assets for the aircraft involved.' },
+    ]
+  },
+};
+
+/* ── Render section by type ── */
+function renderSection(section, isLast) {
+  const note = section.note
+    ? ''
+    : '';
+
+  let inner = '';
+  if (section.type === 'text') {
+    inner = `<div class="im-body">${section.content}</div>`;
+  } else if (section.type === 'movements') {
+    inner = section.items.map(m => `
+      <div class="im-movement-row">
+        <div class="im-origin">${m.from}</div>
+        <div class="im-arrow">→</div>
+        <div class="im-dest">${m.to}</div>
+
+      </div>`).join('');
+  } else if (section.type === 'list') {
+    inner = section.items.map(b => `
+      <div class="im-base-row">
+        <div class="im-base-name">◈ ${b.name}</div>
+        <div class="im-base-sub">${b.sub}</div>
+      </div>`).join('');
+  } else if (section.type === 'imagery') {
+    inner = section.items.map(img => `
+      <div class="im-imagery-card">
+        <div class="im-sat-header">
+          <span class="im-sat-cv">${img.cv}</span>
+          <span style="color:var(--text-mid);font-size:9px;">${img.port}</span>
+          <span class="im-sat-coords">${img.coords}</span>
+        </div>
+        <div class="im-sat-viewport" style="${img.satImage ? 'background:#000;' : ''}">
+          ${img.satImage
+            ? `<img src="${img.satImage}" style="width:100%;height:100%;object-fit:cover;opacity:0.92;display:block;">`
+            : `<div class="im-sat-grid"></div>
+          <div class="im-sat-scanlines"></div>
+          <div class="im-sat-corner tl"></div>
+          <div class="im-sat-corner tr"></div>
+          <div class="im-sat-corner bl"></div>
+          <div class="im-sat-corner br"></div>
+          <div class="im-sat-berth">
+            <div class="im-sat-pier"></div>
+            <div class="im-sat-water">BERTH EMPTY</div>
+            <div class="im-sat-pier-r"></div>
+          </div>`}
+          <div class="im-sat-corner tl"></div>
+          <div class="im-sat-corner tr"></div>
+          <div class="im-sat-corner bl"></div>
+          <div class="im-sat-corner br"></div>
+        </div>
+        <div class="im-sat-footer">
+          <span class="im-sat-status">● ${img.status}</span>
+          <span class="im-sat-time">LAST CONFIRMED: ${img.elapsed}</span>
+        </div>
+      </div>`).join('');
+  }
+  return `
+    <div class="im-section" style="${isLast ? 'border-bottom:none;' : ''}">
+      <div class="im-section-label">${section.label}${note}</div>
+      ${inner}
+    </div>`;
+}
+
+/* ── Modal open / close ── */
+/* ── PLARF Base Data (Intel 2 — US Base Threat Packages) ───────────────── */
+const PLARFBases = [
+  {
+    id: 'b61',
+    label: 'Base 61',
+    hq: 'Huangshan, Anhui',
+    color: '#e83a3a',
+    theater: 'Eastern Theater — PRIMARY Taiwan / First Island Chain strike force',
+    missiles: 'DF-11A, DF-15B, DF-16 (SRBM) · CJ-10, CJ-100 (GLCM)',
+    brigades: '6–7 brigades — predominantly short-range conventional',
+    note: 'Closest base to Taiwan Strait. Brigades can reach all of Taiwan and all US/allied bases on Okinawa, Kyushu, and the immediate first island chain within minutes of launch.',
+    targets: [
+      { name: 'Kadena AB, Okinawa',       threat: 'PRIMARY — 650 km, DF-15B/DF-16 (~8 min TTI), multiple brigades assigned' },
+      { name: 'Marine Corps Air Station Futenma', threat: 'PRIMARY — 650 km, co-located threat package with Kadena' },
+      { name: 'Naha Military Port, Okinawa', threat: 'HIGH — PLAN/USMC amphibious threat, SRBM targeted' },
+      { name: 'Taiwan — all airfields',    threat: 'PRIMARY MISSION — first salvo objective, air defense suppression' },
+      { name: 'Izena/Ie Shima (radar)',    threat: 'HIGH — JGSDF/US radar sites, early strike priority' },
+    ]
+  },
+  {
+    id: 'b62',
+    label: 'Base 62',
+    hq: 'Kunming, Yunnan',
+    color: '#e87c2f',
+    theater: 'Southern Theater — Philippines, South China Sea, Southeast Asia',
+    missiles: 'DF-16, DF-21C (MRBM) · CJ-10 (GLCM)',
+    brigades: '6–7 brigades — mix conventional MRBM/SRBM',
+    note: 'Primary strike base for Southern Theater. Covers Philippines access areas, South China Sea approaches, and US access agreements in Southeast Asia.',
+    targets: [
+      { name: 'Antonio Bautista AB, Palawan',  threat: 'HIGH — US rotational access site, DF-21C range ~1,750 km' },
+      { name: 'Subic Bay / Clark (Phil.)',      threat: 'HIGH — EDCA access sites, MRBM-covered, potential USAF surge bed' },
+      { name: 'Singapore / Changi',             threat: 'MEDIUM — US Navy logistics hub, CJ-10 cruise missile range' },
+      { name: 'Darwin, Australia (USMC)',        threat: 'MEDIUM — MRF-D USMC rotation, DF-26 range from inland bases' },
+    ]
+  },
+  {
+    id: 'b63',
+    label: 'Base 63',
+    hq: 'Huaihua, Hunan',
+    color: '#e8c02f',
+    theater: 'Central-South Theater — extended range, second island chain',
+    missiles: 'DF-26 (IRBM) · DF-21D (ASBM) · CJ-100 (GLCM)',
+    brigades: '6–7 brigades — mix IRBM and MRBM conventional/nuclear',
+    note: '"Guam Express" base. DF-26 IRBM with 4,000 km range places Guam well within strike range. DF-26 is dual-capable (nuclear/conventional) and anti-ship capable.',
+    targets: [
+      { name: 'Andersen AFB, Guam',        threat: 'PRIMARY — 3,200 km, DF-26 "Guam Express," B-52/B-2 strategic bomber base' },
+      { name: 'Naval Base Guam (Apra)',     threat: 'PRIMARY — carrier and submarine homeport, high-value IRBM target' },
+      { name: 'USNS ship lanes',            threat: 'HIGH — DF-21D ASBM, carrier strike group track interdiction' },
+      { name: 'Diego Garcia (Indian Ocean)',threat: 'MEDIUM — ~5,500 km, edge of DF-26 range, B-52 and logistics hub' },
+    ]
+  },
+  {
+    id: 'b64',
+    label: 'Base 64',
+    hq: 'Lanzhou, Gansu',
+    color: '#a86cff',
+    theater: 'Western Theater — nuclear deterrence, long-range strike, India contingency',
+    missiles: 'DF-31AG, DF-41 (ICBM) · DF-26 (IRBM, nuclear/conventional)',
+    brigades: '6–7 brigades — primarily long-range nuclear',
+    note: 'Inland nuclear-heavy base. Primarily strategic deterrence. DF-41 can reach continental US in ~30 min. Also covers India theater.',
+    targets: [
+      { name: 'US Mainland (deterrence)',   threat: 'STRATEGIC — DF-41 ICBM (10-MIRV), 14,000 km range, ~30 min to CONUS' },
+      { name: 'Andersen AFB, Guam',        threat: 'SECONDARY — DF-26 nuclear capable, complements Base 63 conventional strike' },
+      { name: 'Diego Garcia',               threat: 'HIGH — DF-26 nuclear mission, critical US Indian Ocean logistics node' },
+      { name: 'India theater (contingency)',threat: 'MEDIUM — DF-21, DF-26 cover India strategic targets, separate mission' },
+    ]
+  },
+  {
+    id: 'b65',
+    label: 'Base 65',
+    hq: 'Shenyang, Liaoning',
+    color: '#2fe8a0',
+    theater: 'Northern Theater — Japan, Korean Peninsula, Russian Far East contingency',
+    missiles: 'DF-15B, DF-16 (SRBM) · DF-21C/D (MRBM) · DF-26 (IRBM)',
+    brigades: '6–7 brigades — conventional + nuclear mix',
+    note: 'Primary strike base for Northern Theater. Covers all Japan home islands, Korean Peninsula, and Sea of Japan operating areas.',
+    targets: [
+      { name: 'Misawa AB, Japan',          threat: 'PRIMARY — 650 km north, DF-16/DF-21C, F-35A base and ISR hub' },
+      { name: 'Yokota AB (Tokyo area)',     threat: 'HIGH — USAF headquarters Japan, 1,000 km, MRBM-covered' },
+      { name: 'MCAS Iwakuni',              threat: 'HIGH — 1,300 km, F-35B USMC/USAF tactical air, DF-21 range' },
+      { name: 'Camp Humphreys, Korea',      threat: 'HIGH — 950 km, largest US overseas base, US Army Korea HQ' },
+      { name: 'Osan AB, Korea',            threat: 'HIGH — 940 km, USAF 51st FW, forward combat air power' },
+      { name: 'US 7th Fleet (Yokosuka)',    threat: 'HIGH — DF-21D anti-ship, carrier homeport targeting' },
+    ]
+  },
+  {
+    id: 'b66',
+    label: 'Base 66',
+    hq: 'Luoyang, Henan',
+    color: '#2f7fe8',
+    theater: 'Central Theater — strategic nuclear reserve, ICBM deterrence depth',
+    missiles: 'DF-5B (ICBM, silo) · DF-31AG (ICBM, road-mobile)',
+    brigades: '6–7 brigades — predominantly long-range nuclear',
+    note: 'Deep-inland nuclear base providing strategic depth. Silo-based DF-5B with MIRV warheads provides hardened second-strike capability. Complements Base 64 nuclear deterrence.',
+    targets: [
+      { name: 'US Mainland (deterrence)',   threat: 'STRATEGIC — DF-5B (3-5 MIRV), DF-31AG road-mobile, CONUS-range' },
+      { name: 'Guam (secondary)',           threat: 'MEDIUM — nuclear contingency, DF-31 capable' },
+      { name: 'Strategic reserve',          threat: 'PRIMARY MISSION — preserve second-strike capability against US first-strike' },
+    ]
+  },
+];
+
+function renderPLARFBases() {
+  return '<div style="font-size:8px;color:var(--text-lo);margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:4px;">PLARF OPERATIONAL BASES — click to expand target packages</div>' +
+  PLARFBases.map(b => `
+    <div class="pla-branch-row" id="base-${b.id}" onclick="toggleBase('${b.id}')"
+         style="cursor:pointer;border-left:2px solid ${b.color};padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:${b.color};">${b.label}</span>
+        <span style="font-size:8px;color:var(--text-lo);margin-left:4px;flex:1;">${b.hq}</span>
+        <span id="basearrow-${b.id}" style="font-size:8px;color:var(--text-lo);">▶</span>
+      </div>
+      <div style="font-size:8px;color:var(--text-lo);margin-top:1px;">${b.theater}</div>
+    </div>
+    <div id="basedetail-${b.id}" style="display:none;background:rgba(0,0,0,0.4);padding:5px 6px;margin:-3px 0 3px 8px;border-left:1px solid ${b.color};">
+      <div style="font-size:8px;color:var(--text-mid);margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:3px;">${b.note}</div>
+      <div style="font-size:8px;color:var(--text-lo);margin-bottom:2px;">
+        <span style="color:${b.color};">Missiles:</span> ${b.missiles}
+      </div>
+      <div style="font-size:8px;color:var(--text-lo);margin-bottom:5px;">
+        <span style="color:${b.color};">Brigades:</span> ${b.brigades}
+      </div>
+      <div style="font-size:8px;color:var(--warn);margin-bottom:3px;letter-spacing:0.5px;">TARGET PACKAGES</div>
+      ${b.targets.map(t => `
+        <div style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+          <div style="font-size:8px;color:var(--text-hi);font-weight:600;">⊛ ${t.name}</div>
+          <div style="font-size:8px;color:var(--text-lo);margin-top:1px;">${t.threat}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function togglePLARFBases() {
+  var container = document.getElementById('plarf-bases-container');
+  var arrow     = document.getElementById('plarf-bases-arrow');
+  if (!container) return;
+  var open = container.style.display !== 'none';
+  container.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.textContent = open ? '▶' : '▼';
+}
+
+function toggleBase(id) {
+  var detail = document.getElementById('basedetail-' + id);
+  var arrow  = document.getElementById('basearrow-' + id);
+  if (!detail) return;
+  var open = detail.style.display !== 'none';
+  detail.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.textContent = open ? '▶' : '▼';
+}
+
+/* ── Intel 3 — Missile launches by base ─────────────────────────────── */
+const LaunchBases = [
+  {
+    id: 'l61', baseId: 'b61',
+    salvos: [
+      { type: 'DF-11A (SRBM)',  count: 180 },
+      { type: 'DF-15B (SRBM)',  count: 220 },
+      { type: 'DF-16 (SRBM)',   count: 140 },
+      { type: 'CJ-10 (GLCM)',   count: 160 },
+      { type: 'CJ-100 (GLCM)',  count: 60  },
+    ],
+    note: 'Main salvo against Taiwan air defenses and airfields, plus Kadena, Futenma and Okinawa radar sites. Multiple waves from 6–7 brigades.'
+  },
+  {
+    id: 'l65', baseId: 'b65',
+    salvos: [
+      { type: 'DF-15B (SRBM)',  count: 90  },
+      { type: 'DF-16 (SRBM)',   count: 110 },
+      { type: 'DF-21C (MRBM)',  count: 72  },
+      { type: 'DF-21D (ASBM)',  count: 24  },
+      { type: 'DF-26 (IRBM)',   count: 36  },
+    ],
+    note: 'Northern salvo toward Japan and Korea operating areas, with DF-21D anti-ship shots tracking 7th Fleet units.'
+  },
+];
+
+function renderLaunchBases() {
+  const fmt = n => n.toLocaleString('en-US');
+  return '<div style="font-size:8px;color:var(--text-lo);margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:4px;">LAUNCHING BASES — click to expand missiles used</div>' +
+  LaunchBases.map(l => {
+    const b = PLARFBases.find(x => x.id === l.baseId);
+    const total = l.salvos.reduce((a, s) => a + s.count, 0);
+    return `
+    <div class="pla-branch-row" id="base-${l.id}" onclick="toggleBase('${l.id}')"
+         style="cursor:pointer;border-left:2px solid ${b.color};padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:${b.color};">${b.label}</span>
+        <span style="font-size:8px;color:var(--text-lo);margin-left:4px;flex:1;">${b.hq}</span>
+        <span style="font-size:8px;color:var(--danger);margin-right:6px;">${fmt(total)} fired</span>
+        <span id="basearrow-${l.id}" style="font-size:8px;color:var(--text-lo);">▶</span>
+      </div>
+      <div style="font-size:8px;color:var(--text-lo);margin-top:1px;">${b.theater}</div>
+    </div>
+    <div id="basedetail-${l.id}" style="display:none;background:rgba(0,0,0,0.4);padding:5px 6px;margin:-3px 0 3px 8px;border-left:1px solid ${b.color};">
+      <div style="font-size:8px;color:var(--text-mid);margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:3px;">${l.note}</div>
+      <div style="font-size:8px;color:var(--warn);margin-bottom:3px;letter-spacing:0.5px;">MISSILES USED</div>
+      ${l.salvos.map(s => `
+        <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+          <span style="font-size:8px;color:var(--text-hi);">⊛ ${s.type}</span>
+          <span style="font-size:8px;color:var(--danger);font-family:'JetBrains Mono',monospace;">${fmt(s.count)}</span>
+        </div>`).join('')}
+      <div style="display:flex;justify-content:space-between;padding:4px 0 0;">
+        <span style="font-size:8px;color:${b.color};font-weight:600;">Total</span>
+        <span style="font-size:8px;color:${b.color};font-weight:600;font-family:'JetBrains Mono',monospace;">${fmt(total)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleLaunchBases() {
+  var container = document.getElementById('launch-bases-container');
+  var arrow     = document.getElementById('launch-bases-arrow');
+  if (!container) return;
+  var open = container.style.display !== 'none';
+  container.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.textContent = open ? '▶' : '▼';
+}
+
+/* ══════════════════════════════════════════════════════════
+   INTEL 7 — PLAAF LAUNCHES
+   Aircraft data, squadron tracks on the globe, and the
+   wireframe "aircraft feed" pop-up.
+══════════════════════════════════════════════════════════ */
+const PLAAFAircraft = {
+  H6K: {
+    model: '3a6f25b90d5e42e092379ca2f9602a67', credit: 'Chinese H-6K by 42manako (CC BY)',
+    name: 'H-6K', role: 'Standoff strike bomber', color: '#e83a3a',
+    count: 8, bases: 'Anqing AB',
+    specs: [
+      ['Crew', '4'],
+      ['Length / span', '34.8 m / 33.0 m'],
+      ['Engines', '2 × D-30KP-2 turbofan'],
+      ['Max speed', '~1,000 km/h'],
+      ['Combat radius', '~3,000 km'],
+      ['Weapons', '6 underwing pylons — CJ-20 / KD-20 land-attack cruise missiles, YJ-12 anti-ship missiles'],
+    ],
+    note: 'Fires cruise missiles from outside most air defenses. The main strike element of the package.',
+  },
+  J16: {
+    model: '2b950f910677457fbb52b6096f81e70b', credit: 'Shenyang J16 "Hidden Dragon" by andertan (CC BY)',
+    name: 'J-16', role: 'Multirole strike fighter', color: '#e87c2f',
+    count: 24, bases: 'Luqiao AB · Longtian AB',
+    specs: [
+      ['Crew', '2'],
+      ['Length / span', '21.9 m / 14.7 m'],
+      ['Engines', '2 × WS-10 turbofan'],
+      ['Max speed', 'Mach 2'],
+      ['Combat radius', '~1,500 km'],
+      ['Weapons', '12 hardpoints — PL-15 / PL-10 air-to-air, YJ-91 anti-radiation missiles, precision bombs'],
+    ],
+    note: 'Escorts the bombers and goes after air defense radars.',
+  },
+  J20: {
+    model: '817bcfb55c3e4fcb864e4296e2e57a95', credit: 'Chengdu J-20 Fighter by andertan',
+    name: 'J-20', role: 'Stealth air superiority fighter', color: '#e8c02f',
+    count: 8, bases: 'Wuhu AB',
+    specs: [
+      ['Crew', '1'],
+      ['Length / span', '20.4 m / 13.0 m'],
+      ['Engines', '2 × WS-10C turbofan'],
+      ['Max speed', 'Mach 2'],
+      ['Combat radius', '~1,100 km (est.)'],
+      ['Weapons', 'Internal bays — 4 × PL-15 long-range, 2 × PL-10 short-range air-to-air missiles'],
+    ],
+    note: 'Flies ahead of the package to hunt US fighters, tankers and AWACS.',
+  },
+  KJ500: {
+    model: '3998462c4fa6424a9ff92d2006453c98', credit: 'KJ 500 by InCom Studio',
+    name: 'KJ-500', role: 'Airborne early warning and control', color: '#a86cff',
+    count: 2, bases: 'Wuyishan AB',
+    specs: [
+      ['Crew', '~10 (est.)'],
+      ['Length / span', '36.0 m / 38.0 m'],
+      ['Engines', '4 × WJ-6C turboprop'],
+      ['Cruise speed', '~550 km/h'],
+      ['Endurance', '~10 hrs (est.)'],
+      ['Weapons', 'None — fixed three-face radar dome'],
+    ],
+    note: 'Builds the air picture and directs the fighters. Stays back behind the strike, off the Jiangsu coast.',
+  },
+};
+
+// Squadron tracks drawn on the globe (each formation symbolises a squadron)
+const PLAAFSquadrons = [
+  { ac: 'H6K',   trk: '4011', from: [30.58, 117.05], to: [34.6, 123.4], alt: 'FL310', spd: '450KT', ships: 3, off: 0.00, tag: [16, -40] },
+  { ac: 'J20',   trk: '4027', from: [31.39, 118.41], to: [35.4, 124.2], alt: 'FL420', spd: '540KT', ships: 3, off: 0.18, tag: [18, -44] },
+  { ac: 'J16',   trk: '4032', from: [28.56, 121.43], to: [33.6, 124.4], alt: 'FL280', spd: '520KT', ships: 3, off: 0.36, tag: [22, -6] },
+  { ac: 'J16',   trk: '4038', from: [25.67, 119.55], to: [32.6, 124.0], alt: 'FL260', spd: '510KT', ships: 3, off: 0.55, tag: [18, 44] },
+  { ac: 'KJ500', trk: '4050', from: [27.70, 118.00], to: [32.0, 122.4], alt: 'FL300', spd: '300KT', ships: 1, off: 0.72, tag: [-90, 40] },
+];
+
+function drawSquadrons(cx, cy, R, list, table, unknown) {
+  list = list || PLAAFSquadrons; table = table || PLAAFAircraft;
+  const CYCLE = 36; // seconds for a formation to fly from base to its forward point
+  const now = Date.now() / 1000;
+  const blink = 0.55 + 0.45 * Math.abs(Math.sin(now * 3));
+
+  list.forEach((sq, k) => {
+    const a = table[sq.ac];
+    const p = (now / CYCLE + sq.off) % 1;
+    const ease = 1 - Math.pow(1 - p, 1.6);
+    const lat = sq.from[0] + (sq.to[0] - sq.from[0]) * ease;
+    const lon = sq.from[1] + (sq.to[1] - sq.from[1]) * ease;
+    const pos  = project(lat, lon, cx, cy, R);
+    const base = project(sq.from[0], sq.from[1], cx, cy, R);
+    const ahead = project(lat + (sq.to[0] - sq.from[0]) * 0.02, lon + (sq.to[1] - sq.from[1]) * 0.02, cx, cy, R);
+    if (pos.vis <= 0.05 || base.vis <= 0) return;
+    const fade = p > 0.9 ? (1 - p) / 0.1 : (p < 0.05 ? p / 0.05 : 1);
+
+    // Track line from base
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = a.color;
+    ctx.globalAlpha = 0.45 * fade;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(pos.x, pos.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Formation of triangles pointing along the heading
+    const hdg = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
+    const slots = [[0, 0], [-8, -6], [-8, 6], [-16, 0]].slice(0, sq.ships);
+    const sz = sq.ac === 'H6K' || sq.ac === 'KJ500' ? 5 : 3.8;
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(hdg);
+    slots.forEach(([dx, dy]) => {
+      ctx.beginPath();
+      ctx.moveTo(dx + sz, dy);
+      ctx.lineTo(dx - sz * 0.8, dy - sz * 0.75);
+      ctx.lineTo(dx - sz * 0.8, dy + sz * 0.75);
+      ctx.closePath();
+      ctx.fillStyle = '#e83a3a';
+      ctx.globalAlpha = blink * fade;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.6;
+      ctx.globalAlpha = 0.6 * fade;
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Data tag with leader line
+    const tx = pos.x + sq.tag[0], ty = pos.y + sq.tag[1];
+    ctx.save();
+    ctx.globalAlpha = 0.9 * fade;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(pos.x, pos.y); ctx.lineTo(tx + (sq.tag[0] < 0 ? 70 : 0), ty - 10); ctx.stroke();
+    const lines = ['TRK ' + sq.trk, a.name + ' ×' + (unknown ? '?' : (sq.ac === 'J16' ? 12 : a.count)), sq.alt + ' ' + sq.spd];
+    ctx.font = '600 9px JetBrains Mono, monospace';
+    const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 10;
+    ctx.fillStyle = 'rgba(10,5,5,0.85)';
+    ctx.fillRect(tx, ty - 26, w, 32);
+    ctx.fillStyle = a.color;
+    ctx.fillRect(tx, ty - 26, 2, 32);
+    ctx.fillStyle = '#ffffff';
+    lines.forEach((l, i) => ctx.fillText(l, tx + 6, ty - 16 + i * 10));
+    ctx.restore();
+  });
+}
+
+/* ── Wireframe aircraft models (x = nose, y = up, z = right wing) ── */
+function wfFuselage(st, n) {
+  // st: [[x, halfWidth, halfHeight, yCenter], ...] nose → tail
+  n = n || 10;
+  const rings = st.map(([x, rw, rh, yc]) => {
+    const r = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n * Math.PI * 2;
+      r.push([x, yc + Math.sin(t) * rh, Math.cos(t) * rw]);
+    }
+    return r;
+  });
+  const lines = rings.slice();
+  for (let i = 0; i < n; i++) lines.push(rings.map(r => r[i]));
+  return lines;
+}
+function wfSurface(root, tip, mirror, ribs) {
+  // root/tip: {le, te, y, z} — outline plus a few ribs
+  const out = [];
+  const make = s => {
+    const R = [[root.le, root.y, root.z * s], [tip.le, tip.y, tip.z * s], [tip.te, tip.y, tip.z * s], [root.te, root.y, root.z * s], [root.le, root.y, root.z * s]];
+    out.push(R);
+    for (let i = 1; i <= (ribs || 0); i++) {
+      const f = i / ((ribs || 0) + 1);
+      out.push([[root.le + (tip.le - root.le) * f, root.y + (tip.y - root.y) * f, (root.z + (tip.z - root.z) * f) * s],
+                [root.te + (tip.te - root.te) * f, root.y + (tip.y - root.y) * f, (root.z + (tip.z - root.z) * f) * s]]);
+    }
+  };
+  make(1); if (mirror) make(-1);
+  return out;
+}
+function wfFin(x0le, x0te, x1le, x1te, h, z, y0, cant) {
+  const dz = Math.sin(cant || 0) * h, dy = Math.cos(cant || 0) * h;
+  const one = s => [[x0le, y0, z * s], [x1le, y0 + dy, (z + dz) * s], [x1te, y0 + dy, (z + dz) * s], [x0te, y0, z * s], [x0le, y0, z * s]];
+  return z ? [one(1), one(-1)] : [one(1)];
+}
+function wfDisk(x, y, z, r, n) {
+  const ring = [];
+  for (let i = 0; i <= (n || 24); i++) { const t = i / (n || 24) * Math.PI * 2; ring.push([x + Math.cos(t) * r, y, z + Math.sin(t) * r]); }
+  return ring;
+}
+function wfNacelle(x0, x1, r, y, z) {
+  return wfFuselage([[x0, r * 0.8, r * 0.8, y], [x0 - 0.5, r, r, y], [x1 + 0.6, r * 0.9, r * 0.9, y], [x1, r * 0.6, r * 0.6, y]], 8)
+    .map(l => l.map(([a, b, c]) => [a, b, c + z]));
+}
+
+const WF_MODELS = {
+  H6K: () => [
+    ...wfFuselage([[17.4,0.2,0.2,0],[16,0.9,0.9,0],[13,1.4,1.5,0],[0,1.5,1.6,0],[-10,1.3,1.4,0.1],[-15,0.8,0.9,0.4],[-17.4,0.3,0.4,0.6]], 12),
+    ...wfSurface({ le: 3, te: -5.5, y: -0.4, z: 1.4 }, { le: -6.5, te: -9.5, y: -0.1, z: 16.5 }, true, 3),
+    ...wfNacelle(5, -7, 1.0, -0.6, 2.6), ...wfNacelle(5, -7, 1.0, -0.6, -2.6),
+    ...wfSurface({ le: -13, te: -16.2, y: 0.5, z: 0.8 }, { le: -15.6, te: -17.2, y: 0.6, z: 5.6 }, true, 1),
+    ...wfFin(-11, -17, -15.5, -17.8, 5.8, 0, 1.2, 0),
+  ],
+  J16: () => [
+    ...wfFuselage([[10.9,0.1,0.1,0],[8.5,0.55,0.6,0.1],[5.5,0.8,0.85,0.35],[3,1.6,0.8,0.1],[-2,2.0,0.7,0],[-7,1.8,0.6,-0.1],[-10.2,1.3,0.45,-0.1]], 12),
+    ...wfNacelle(1.5, -10.6, 0.65, -0.55, 1.15), ...wfNacelle(1.5, -10.6, 0.65, -0.55, -1.15),
+    ...wfSurface({ le: 6, te: 1, y: 0, z: 0.9 }, { le: 1.5, te: 0.5, y: 0, z: 2.3 }, true, 0),
+    ...wfSurface({ le: 1.5, te: -5, y: 0, z: 2.0 }, { le: -4.4, te: -6.2, y: 0, z: 7.35 }, true, 2),
+    ...wfSurface({ le: -6.8, te: -10.2, y: -0.2, z: 1.9 }, { le: -9.4, te: -10.8, y: -0.2, z: 4.6 }, true, 0),
+    ...wfFin(-5.4, -9.4, -8.6, -10.2, 3.8, 2.1, 0.5, 0.08),
+  ],
+  J20: () => [
+    ...wfFuselage([[10.2,0.1,0.1,0],[7.5,0.6,0.55,0.15],[4.5,1.0,0.8,0.35],[1.5,1.7,0.7,0.1],[-3,1.9,0.6,0],[-7.5,1.5,0.5,-0.05],[-10.2,1.0,0.45,-0.05]], 12),
+    ...wfSurface({ le: 4.2, te: 1.6, y: 0.35, z: 1.2 }, { le: 2.4, te: 1.6, y: 0.4, z: 3.9 }, true, 0),
+    ...wfSurface({ le: 0.6, te: -7, y: 0, z: 1.8 }, { le: -5.6, te: -7.2, y: 0, z: 6.5 }, true, 2),
+    ...wfFin(-4.8, -8.6, -7.6, -9.2, 2.7, 1.5, 0.5, 0.45),
+    ...wfFin(-6.0, -8.4, -7.6, -8.9, 1.1, 1.3, -0.5, Math.PI - 0.35),
+  ],
+  KJ500: () => [
+    ...wfFuselage([[18,0.3,0.4,0],[16,1.6,1.7,0.1],[12,2.0,2.1,0.2],[-6,2.0,2.1,0.2],[-12,1.5,1.6,0.9],[-16,0.8,0.9,1.8],[-18,0.3,0.4,2.3]], 12),
+    ...wfSurface({ le: 3.2, te: -1.4, y: 2.2, z: 1.8 }, { le: 1.2, te: -0.6, y: 2.4, z: 19 }, true, 3),
+    ...[5.5, 10.5].flatMap(z => [...wfNacelle(5.6, -2.2, 0.7, 1.6, z), ...wfNacelle(5.6, -2.2, 0.7, 1.6, -z)]),
+    ...[5.5, 10.5].flatMap(z => [wfDisk(5.9, 1.6, z, 1.9, 4).map(([a, b, c]) => [5.9, b + (a - 5.9), c]), wfDisk(5.9, 1.6, -z, 1.9, 4).map(([a, b, c]) => [5.9, b + (a - 5.9), c])]),
+    wfDisk(-3, 4.6, 0, 3.4), wfDisk(-3, 5.4, 0, 3.4), [[-3, 2.3, -0.5], [-3, 4.6, -0.5]], [[-3, 2.3, 0.5], [-3, 4.6, 0.5]],
+    ...wfSurface({ le: -14.5, te: -17.2, y: 2.0, z: 1.0 }, { le: -16.2, te: -17.8, y: 2.2, z: 7.0 }, true, 1),
+    ...wfFin(-12.5, -17.8, -16.4, -18.6, 6.4, 0, 2.2, 0),
+  ],
+};
+
+let acFeedRAF = null, acFeedKey = null, acFeedStart = 0, acFeedUseModel = false;
+
+function openAircraftFeed(key) {
+  const a = PLAAFAircraft[key];
+  if (!a) return;
+  openFeed({
+    title: a.name + ' — ' + a.role.toUpperCase(), tgt: a.name, wf: key, model: a.model, credit: a.credit,
+    rows: [['In package', a.count + ' aircraft', a.color], ['Launched from', a.bases], ...a.specs],
+    note: a.note,
+  });
+}
+
+function closeAircraftFeed() {
+  const panel = document.getElementById('acFeed');
+  if (panel) panel.style.display = 'none';
+  const frame = document.getElementById('acFeedModel');
+  if (frame) frame.src = 'about:blank';   // stop the 3D viewer
+  if (acFeedRAF) { cancelAnimationFrame(acFeedRAF); clearTimeout(acFeedRAF); }
+  acFeedRAF = null; acFeedKey = null; acFeedItem = null;
+}
+
+function drawAircraftFeed() {
+  const cv = document.getElementById('acFeedCanvas');
+  if (!cv || !acFeedKey) { acFeedRAF = null; return; }
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const t = (Date.now() - acFeedStart) / 1000;
+  const yaw = t * 0.45 + 0.6, pitch = -(0.38 + Math.sin(t * 0.3) * 0.08);   // negative = camera above, looking down
+
+  if (!acFeedUseModel) {
+  g.fillStyle = '#05080c'; g.fillRect(0, 0, W, H);
+  const lines = (WF_MODELS[acFeedKey] || (() => []))();
+  let span = 0.001;
+  lines.forEach(l => l.forEach(([x, , z]) => { span = Math.max(span, Math.abs(x), Math.abs(z)); }));
+  if (SOLID_MODELS[acFeedKey]) span = 7.5;   // launchers are all framed the same so sizes compare honestly
+
+  // Perspective floor grid
+  g.strokeStyle = 'rgba(122,155,191,0.12)'; g.lineWidth = 1;
+  for (let i = -8; i <= 8; i++) {
+    g.beginPath(); g.moveTo(W / 2 + i * 18, H * 0.62); g.lineTo(W / 2 + i * 60, H); g.stroke();
+  }
+  for (let j = 0; j < 6; j++) {
+    const y = H * 0.62 + Math.pow(j / 5, 1.8) * H * 0.38;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+  }
+
+  // Rotate and project
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const scale = Math.min(W, H) * (String(acFeedKey).startsWith('M_') ? 0.44 : 0.42) / span, camD = span * 3.2;
+  const proj = ([x, y, z]) => {
+    const x1 = x * cyw - z * syw, z1 = x * syw + z * cyw;
+    const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+    const f = camD / (camD + z2);
+    return [W / 2 + x1 * scale * f, H * 0.5 - y2 * scale * f, z2, x1, y2, z2];
+  };
+  g.lineWidth = 0.9;
+  g.shadowColor = 'rgba(200,220,240,0.6)'; g.shadowBlur = 3;
+  if (SOLID_MODELS[acFeedKey]) {
+    if (!_solidCache[acFeedKey]) {
+      let F = SOLID_MODELS[acFeedKey]();
+      const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      F.forEach(f => f.p.forEach(q => { for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], q[i]); mx[i] = Math.max(mx[i], q[i]); } }));
+      const c = mn.map((v, i) => (v + mx[i]) / 2);
+      _solidCache[acFeedKey] = fMap(F, ([x, y, z]) => [x - c[0], y - c[1], z - c[2]]);
+    }
+    g.shadowBlur = 0;
+    drawSolid(g, _solidCache[acFeedKey], proj);
+  } else lines.forEach(l => {
+    const pts = l.map(proj);
+    const depth = pts.reduce((a, p) => a + p[2], 0) / pts.length;
+    g.strokeStyle = `rgba(214,226,240,${(0.35 + 0.55 * (1 - (depth / span + 1) / 2)).toFixed(2)})`;
+    g.beginPath();
+    pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
+    g.stroke();
+  });
+  g.shadowBlur = 0;
+  if (!WF_MODELS[acFeedKey]) {
+    g.font = '600 10px JetBrains Mono, monospace'; g.fillStyle = 'rgba(214,226,240,0.6)'; g.textAlign = 'center';
+    g.fillText(acFeedItem && acFeedItem.noModel ? 'NO 3D MODEL AVAILABLE' : '3D MODEL OFFLINE — CONNECT TO INTERNET', W / 2, H / 2 - 18); g.textAlign = 'left';
+  }
+  } // end wireframe fallback
+
+  // HUD: corner brackets, crosshair, text, scanlines
+  g.strokeStyle = 'rgba(214,226,240,0.6)'; g.lineWidth = 1;
+  const b = 14, m = 10;
+  [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => {
+    g.beginPath(); g.moveTo(x, y + sy * b); g.lineTo(x, y); g.lineTo(x + sx * b, y); g.stroke();
+  });
+  g.beginPath(); g.moveTo(W / 2 - 8, H / 2); g.lineTo(W / 2 - 3, H / 2); g.moveTo(W / 2 + 3, H / 2); g.lineTo(W / 2 + 8, H / 2);
+  g.moveTo(W / 2, H / 2 - 8); g.lineTo(W / 2, H / 2 - 3); g.moveTo(W / 2, H / 2 + 3); g.lineTo(W / 2, H / 2 + 8); g.stroke();
+  g.font = '600 9px JetBrains Mono, monospace'; g.fillStyle = 'rgba(214,226,240,0.8)';
+  const a = { name: acFeedItem ? acFeedItem.tgt : '' };
+  g.fillText('VIDEO FEED · ISR-07', 18, 24);
+  g.fillText('TGT ID: ' + a.name, 18, 36);
+  g.fillStyle = Math.floor(t * 2) % 2 ? '#e83a3a' : 'rgba(232,58,58,0.3)';
+  g.fillText('● REC', W - 58, 24);
+  g.fillStyle = 'rgba(214,226,240,0.8)';
+  const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(Math.floor(t % 60)).padStart(2, '0');
+  g.fillText('00:' + mm + ':' + ss, W - 70, H - 16);
+  if (!acFeedUseModel) g.fillText('HDG ' + String(Math.round(((yaw * 180 / Math.PI) % 360 + 360) % 360)).padStart(3, '0'), 18, H - 16);
+  else g.fillText('DRAG TO ROTATE', 18, H - 16);
+  // The model sits under the HUD, so let drags through to it
+  cv.style.pointerEvents = 'none';
+
+  acFeedRAF = acFeedUseModel
+    ? setTimeout(() => requestAnimationFrame(drawAircraftFeed), 250)
+    : requestAnimationFrame(drawAircraftFeed);
+}
+
+/* ── Generic 3D feed: missiles reuse the aircraft feed window ── */
+let acFeedItem = null;
+
+function openFeed(item) {
+  const panel = document.getElementById('acFeed');
+  if (!panel) return;
+  acFeedItem = item;
+  acFeedKey = item.wf || 'none';
+  acFeedStart = Date.now();
+  document.getElementById('acFeedTitle').textContent = item.title;
+  const frame = document.getElementById('acFeedModel');
+  acFeedUseModel = navigator.onLine && !!item.model;
+  frame.style.display = acFeedUseModel ? 'block' : 'none';
+  frame.src = acFeedUseModel
+    ? 'https://sketchfab.com/models/' + item.model + '/embed?autostart=1&autospin=0.2&preload=1&transparent=1&dnt=1&ui_theme=dark&ui_loading=0&ui_help=0&ui_controls=0&ui_infos=0&ui_inspector=0&ui_stop=0&ui_watermark=0&ui_hint=0&ui_settings=0&ui_vr=0&ui_ar=0&ui_fullscreen=0&ui_annotations=0'
+    : 'about:blank';
+  document.getElementById('acFeedInfo').innerHTML =
+    item.rows.map(([k, v, c]) => `<div class="acf-row"><span>${k}</span><b${c ? ` style="color:${c}"` : ''}>${v}</b></div>`).join('') +
+    (item.note ? `<div class="acf-note">${item.note}</div>` : '') +
+    (item.credit ? `<div class="acf-credit">3D model: ${item.credit} — via Sketchfab</div>` : '');
+  panel.style.display = 'block';
+  if (!acFeedRAF) acFeedRAF = requestAnimationFrame(drawAircraftFeed);
+}
+
+/* Missiles used in the launch — public reference figures */
+const MissileInfo = {
+  'DF-11A': { wf: 'M_DF11',  role: 'Short-range ballistic missile', rows: [['Shown', 'On 8-wheel launcher (split cab)'], ['Range', '~600 km'], ['Length / diameter', '~8.5 m / 0.88 m'], ['Warhead', '~500 kg conventional'], ['Launcher', 'Road-mobile, 4-axle']], note: 'Older, cheaper SRBM — used in bulk to saturate defenses.' },
+  'DF-15B': { wf: 'M_DF15',  role: 'Short-range ballistic missile', rows: [['Shown', 'On 8-wheel launcher, open rail'], ['Range', '~800 km'], ['Length / diameter', '~9.1 m / 1.0 m'], ['Warhead', '~750 kg conventional'], ['Guidance', 'Maneuvering reentry vehicle']], note: 'Maneuvers on the way down, which makes it harder to intercept.' },
+  'DF-16':  { wf: 'M_DF16',  role: 'Short-range ballistic missile', rows: [['Shown', 'On 10-wheel launcher (split cab)'], ['Range', '800–1,000 km'], ['Length / diameter', '~10 m / 1.2 m'], ['Warhead', '500–1,000 kg'], ['Launcher', 'Road-mobile, 5-axle']], note: 'Longer reach than the DF-15 — puts Okinawa within range from the mainland.' },
+  'CJ-10':  { wf: 'M_CJ10',  role: 'Ground-launched land-attack cruise missile', model: '02ed4d246649481ebcd8141bd770072c', credit: 'James Martin Center for Nonproliferation Studies (NTI)', rows: [['Range', '1,500–2,000+ km'], ['Length / diameter', '6.4 m / 0.5 m'], ['Warhead', '450–500 kg'], ['Flight', 'Subsonic, low altitude']], note: 'Flies low under radar — slow, but hard to detect.' },
+  'CJ-100': { wf: 'M_CJ100', role: 'Ground-launched supersonic cruise missile (DF-100)', rows: [['Shown', 'Road-mobile launcher, 2 canisters'], ['Range', '~2,000+ km (est.)'], ['Speed', 'Supersonic'], ['Launcher', '10-wheel truck, 2 missiles per vehicle'], ['Status', 'Entered service ~2019']], note: 'Faster than the CJ-10 — less time for defenders to react.' },
+  'DF-21C': { wf: 'M_DF21',  role: 'Medium-range ballistic missile', rows: [['Shown', 'Tractor and semi-trailer launcher'], ['Range', '~1,700 km'], ['Length / diameter', '~10.7 m / 1.4 m'], ['Warhead', 'Conventional, land attack'], ['Stages', '2, solid fuel']], note: 'Reaches mainland Japan from China.' },
+  'DF-21D': { wf: 'M_DF21D', role: 'Anti-ship ballistic missile', rows: [['Shown', '10-wheel launcher, canister raising'], ['Range', '~1,500 km'], ['Length / diameter', '~10.7 m / 1.4 m'], ['Warhead', 'Maneuvering reentry vehicle'], ['Target', 'Ships at sea']], note: 'Designed to hit moving warships such as carriers.' },
+  'DF-26':  { wf: 'M_DF26',  role: 'Intermediate-range ballistic missile', rows: [['Shown', '12-wheel launcher, hinged nose cover'], ['Range', '~4,000 km'], ['Length / diameter', '~14 m / 1.4 m'], ['Warhead', 'Conventional or nuclear'], ['Target', 'Land and ships at sea']], note: 'Long enough reach to hit Guam.' },
+};
+
+function openMissileFeed(type, baseLabel, count, total) {
+  const key = type.split(' ')[0];
+  const m = MissileInfo[key];
+  if (!m) return;
+  openFeed({
+    title: key + ' — ' + m.role.toUpperCase(), tgt: key, wf: m.wf, model: m.model, credit: m.credit,
+    rows: [['Fired by ' + baseLabel, count.toLocaleString('en-US'), 'var(--danger)'],
+           ['Fired in this launch (all bases)', total.toLocaleString('en-US'), 'var(--danger)'], ...m.rows],
+    note: m.note,
+  });
+}
+
+/* Missile wireframes (x = nose) */
+function wfRotX(lines, a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return lines.map(l => l.map(([x, y, z]) => [x, y * c - z * s, y * s + z * c]));
+}
+function wfCross(fin) { // four fins around the body
+  return [0, 1, 2, 3].flatMap(i => wfRotX(fin, i * Math.PI / 2));
+}
+function wfMissile(L, r, opts) {
+  const h = L / 2, o = opts || {};
+  const st = [[h, 0.02, 0.02, 0], [h - L * (o.nose || 0.14), r * 0.75, r * 0.75, 0], [h - L * (o.nose || 0.14) - L * 0.04, r, r, 0]];
+  (o.steps || []).forEach(f => st.push([h - L * f, r, r, 0], [h - L * f - 0.01, r * 0.97, r * 0.97, 0]));
+  st.push([-h + 0.3, r, r, 0], [-h, r * 0.85, r * 0.85, 0]);
+  let lines = wfFuselage(st, 12);
+  if (o.tailFins) lines = lines.concat(wfCross(wfFin(-h + L * 0.12, -h, -h + L * 0.03, -h, r * o.tailFins, 0, r, 0)));
+  if (o.noseFins) lines = lines.concat(wfCross(wfFin(h - L * 0.2, h - L * 0.26, h - L * 0.24, h - L * 0.27, r * o.noseFins, 0, r * 0.8, 0)));
+  if (o.wings) lines = lines.concat(wfSurface({ le: 0.4, te: -0.5, y: 0, z: r }, { le: -0.3, te: -0.6, y: 0, z: r + o.wings }, true, 0));
+  if (o.booster) lines = lines.concat(wfFuselage([[-h, r * 0.9, r * 0.9, 0], [-h - o.booster, r * 0.9, r * 0.9, 0], [-h - o.booster - 0.2, r * 0.5, r * 0.5, 0]], 10));
+  return lines;
+}
+
+/* CJ-100 / DF-100 road-mobile launcher — 10-wheel truck with two octagonal canisters */
+function wfQuad(c) { return [[c[0], c[1], c[2], c[3], c[0]], [c[4], c[5], c[6], c[7], c[4]], [c[0], c[4]], [c[1], c[5]], [c[2], c[6]], [c[3], c[7]]]; }
+function wfBox(x0, x1, y0, y1, z0, z1) {
+  return wfQuad([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]]);
+}
+function wfOctPrism(x0, x1, yc, zc, r) {
+  const ring = x => { const pts = []; for (let i = 0; i <= 8; i++) { const t = (i + 0.5) / 8 * Math.PI * 2; pts.push([x, yc + Math.sin(t) * r, zc + Math.cos(t) * r]); } return pts; };
+  const a = ring(x0), b = ring(x1), lines = [a, b, ring((x0 + x1) / 2)];
+  for (let i = 0; i < 8; i++) lines.push([a[i], b[i]]);
+  // end-cap panel detail
+  lines.push([[x0, yc - r * 0.5, zc - r * 0.5], [x0, yc + r * 0.5, zc - r * 0.5], [x0, yc + r * 0.5, zc + r * 0.5], [x0, yc - r * 0.5, zc + r * 0.5], [x0, yc - r * 0.5, zc - r * 0.5]]);
+  return lines;
+}
+function wfWheel(x, z, r, w) {
+  const ring = (zz, rr) => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16 * Math.PI * 2; pts.push([x + Math.cos(t) * rr, r + Math.sin(t) * rr, zz]); } return pts; };
+  const o = ring(z, r), n = ring(z - Math.sign(z) * w, r), hub = ring(z, r * 0.45), lines = [o, n, hub];
+  for (let i = 0; i < 16; i += 2) lines.push([o[i], n[i]]);
+  for (let i = 0; i < 16; i += 4) lines.push([hub[i], o[i]]);
+  return lines;
+}
+function wfTEL_CJ100() {
+  const Y = -2.6; // centre the truck vertically in the feed
+  let L = [];
+  // Armoured cab with sloped front and roof
+  L = L.concat(wfQuad([[6.6,0.9,-1.35],[6.6,0.9,1.35],[6.0,3.3,1.25],[6.0,3.3,-1.25],
+                       [2.2,0.9,-1.35],[2.2,0.9,1.35],[2.2,3.5,1.35],[2.2,3.5,-1.35]]));
+  L.push([[6.3, 2.1, -1.3], [6.3, 2.1, 1.3]]);                 // windscreen base
+  L.push([[6.05, 3.2, 0], [6.6, 0.9, 0]]);                     // split screen
+  L = L.concat(wfBox(6.62, 6.62, 1.1, 1.6, -0.7, 0.7));        // grille
+  [5.0, 4.0, 3.0].forEach(x => L.push([[x, 1.4, 1.36], [x, 3.2, 1.36]])); // side panels
+  // Chassis and launch cradle
+  L = L.concat(wfBox(2.2, -6.6, 0.85, 1.3, -1.3, 1.3));
+  L = L.concat(wfBox(2.0, -6.4, 1.3, 1.55, -1.5, 1.5));
+  // Two canisters, slightly raised at the front
+  [-0.82, 0.82].forEach(z => L = L.concat(wfOctPrism(2.0, -6.9, 2.4, z, 0.8)));
+  // Five axles
+  [4.9, 3.4, -2.2, -3.7, -5.2].forEach(x => { L = L.concat(wfWheel(x, 1.35, 0.62, 0.42), wfWheel(x, -1.35, 0.62, 0.42)); });
+  return L.map(l => l.map(([x, y, z]) => [x, y + Y, z]));
+}
+Object.assign(WF_MODELS, {
+  M_DF11:  () => wfMissile(8.5, 0.44, { nose: 0.16, tailFins: 1.4 }),
+  M_DF15:  () => wfMissile(9.1, 0.5, { nose: 0.2, steps: [0.32], noseFins: 0.8, tailFins: 0.9 }),
+  M_DF16:  () => wfMissile(10.5, 0.6, { nose: 0.18, steps: [0.3, 0.55] }),
+  M_CJ10:  () => wfMissile(6.4, 0.25, { nose: 0.08, wings: 1.1, tailFins: 1.3, booster: 0.8 }),
+  M_CJ100: () => wfTEL_CJ100(),
+  M_DF21:  () => wfMissile(10.7, 0.7, { nose: 0.16, steps: [0.42] }),
+  M_DF21D: () => wfMissile(10.7, 0.7, { nose: 0.18, steps: [0.25, 0.42], noseFins: 0.6 }),
+  M_DF26:  () => wfMissile(14, 0.7, { nose: 0.13, steps: [0.22, 0.5] }),
+});
+
+/* ── Solid (filled) models: flat-shaded polygons, drawn far-to-near ── */
+function sFacesFromQuad(c, tone) {
+  return [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]].map(f => ({ p: f.map(i => c[i]), t: tone }));
+}
+function sBox(x0, x1, y0, y1, z0, z1, tone) {
+  return sFacesFromQuad([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], tone);
+}
+function sRings(rings, tone, capStart, capEnd) {
+  const F = [];
+  for (let k = 0; k < rings.length - 1; k++) {
+    const a = rings[k], b = rings[k + 1];
+    for (let i = 0; i < a.length - 1; i++) F.push({ p: [a[i], a[i + 1], b[i + 1], b[i]], t: tone });
+  }
+  if (capStart) F.push({ p: rings[0].slice(0, -1), t: tone * 0.9 });
+  if (capEnd)   F.push({ p: rings[rings.length - 1].slice(0, -1), t: tone * 0.9 });
+  return F;
+}
+function sFuselage(st, n, tone) {
+  const rings = st.map(([x, rw, rh, yc]) => {
+    const r = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2; r.push([x, yc + Math.sin(t) * rh, Math.cos(t) * rw]); } return r;
+  });
+  return sRings(rings, tone, false, true);
+}
+function sClosed(lines, tone) { // closed outlines (fins, wings) → flat faces
+  return lines.filter(l => l.length > 3 && l[0] === l[l.length - 1] || (l.length > 3 && l[0][0] === l[l.length-1][0] && l[0][1] === l[l.length-1][1] && l[0][2] === l[l.length-1][2]))
+              .map(l => ({ p: l.slice(0, -1), t: tone }));
+}
+function sOctPrism(x0, x1, yc, zc, r, tone, segs) {
+  const ring = x => { const pts = []; for (let i = 0; i <= 8; i++) { const t = (i + 0.5) / 8 * Math.PI * 2; pts.push([x, yc + Math.sin(t) * r, zc + Math.cos(t) * r]); } return pts; };
+  const n = segs || 8, rings = [];
+  for (let k = 0; k <= n; k++) rings.push(ring(x0 + (x1 - x0) * k / n));
+  return sRings(rings, tone, true, true);
+}
+function sBoxSeg(x0, x1, y0, y1, z0, z1, tone, segs) { // long box split along x so depth sorting stays correct
+  let F = [];
+  for (let k = 0; k < segs; k++) {
+    const a = x0 + (x1 - x0) * k / segs, b = x0 + (x1 - x0) * (k + 1) / segs;
+    F = F.concat(sBox(a, b, y0, y1, z0, z1, tone).filter((f, i) => i > 1 || (i === 0 && k === 0) || (i === 1 && k === segs - 1)));
+  }
+  return F;
+}
+function sWheel(x, z, r, w, tone) {
+  const ring = zz => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16 * Math.PI * 2; pts.push([x + Math.cos(t) * r, r + Math.sin(t) * r, zz]); } return pts; };
+  const F = sRings([ring(z), ring(z - Math.sign(z) * w)], tone, true, true);
+  const hub = []; for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; hub.push([x + Math.cos(t) * r * 0.45, r + Math.sin(t) * r * 0.45, z + Math.sign(z) * 0.01]); }
+  F.push({ p: hub, t: tone * 1.6 });
+  return F;
+}
+
+function sTEL_CJ100() {
+  const Y = 0;
+  let F = [];
+  F = F.concat(sFacesFromQuad([[6.6,0.9,-1.35],[6.6,0.9,1.35],[6.0,3.3,1.25],[6.0,3.3,-1.25],
+                                [2.2,0.9,-1.35],[2.2,0.9,1.35],[2.2,3.5,1.35],[2.2,3.5,-1.35]], 1));
+  F.push({ p: [[6.33,2.05,-1.25],[6.33,2.05,1.25],[6.03,3.2,1.17],[6.03,3.2,-1.17]], t: 0.35 });   // windscreen
+  F = F.concat(sBox(6.6, 6.68, 1.05, 1.65, -0.7, 0.7, 0.6));   // grille
+  F = F.concat(sBox(6.6, 6.75, 0.8, 1.0, -1.35, 1.35, 0.8));   // bumper
+  F = F.concat(sBoxSeg(2.2, -6.6, 0.85, 1.3, -1.3, 1.3, 0.75, 10));    // chassis
+  F = F.concat(sBoxSeg(2.0, -6.4, 1.3, 1.55, -1.5, 1.5, 0.85, 10));    // cradle
+  [-0.82, 0.82].forEach(z => F = F.concat(sOctPrism(2.0, -6.9, 2.4, z, 0.8, 1, 10)));
+  [4.9, 3.4, -2.2, -3.7, -5.2].forEach(x => { F = F.concat(sWheel(x, 1.35, 0.62, 0.42, 0.32), sWheel(x, -1.35, 0.62, 0.42, 0.32)); });
+  return F.map(f => ({ p: f.p.map(([x, y, z]) => [x, y + Y, z]), t: f.t }));
+}
+
+function sMissile(L, r, opts) {
+  const h = L / 2, o = opts || {};
+  const st = [[h, 0.02, 0.02, 0], [h - L * (o.nose || 0.14), r * 0.75, r * 0.75, 0], [h - L * (o.nose || 0.14) - L * 0.04, r, r, 0]];
+  (o.steps || []).forEach(f => st.push([h - L * f, r, r, 0], [h - L * f - 0.01, r * 0.97, r * 0.97, 0]));
+  st.push([-h + 0.3, r, r, 0], [-h, r * 0.85, r * 0.85, 0]);
+  let F = sFuselage(st, 16, 1);
+  if (o.tailFins) F = F.concat(sClosed(wfCross(wfFin(-h + L * 0.12, -h, -h + L * 0.03, -h, r * o.tailFins, 0, r, 0)), 0.8));
+  if (o.noseFins) F = F.concat(sClosed(wfCross(wfFin(h - L * 0.2, h - L * 0.26, h - L * 0.24, h - L * 0.27, r * o.noseFins, 0, r * 0.8, 0)), 0.8));
+  if (o.wings) F = F.concat(sClosed(wfSurface({ le: 0.4, te: -0.5, y: 0, z: r }, { le: -0.3, te: -0.6, y: 0, z: r + o.wings }, true, 0), 0.8));
+  if (o.booster) F = F.concat(sFuselage([[-h, r * 0.9, r * 0.9, 0], [-h - o.booster, r * 0.9, r * 0.9, 0], [-h - o.booster - 0.2, r * 0.5, r * 0.5, 0]], 12, 0.7));
+  return F;
+}
+
+const SOLID_MODELS = {
+  M_CJ100: sTEL_CJ100,
+  M_DF11:  () => sMissile(8.5, 0.44, { nose: 0.16, tailFins: 1.4 }),
+  M_DF15:  () => sMissile(9.1, 0.5, { nose: 0.2, steps: [0.32], noseFins: 0.8, tailFins: 0.9 }),
+  M_DF16:  () => sMissile(10.5, 0.6, { nose: 0.18, steps: [0.3, 0.55] }),
+  M_CJ10:  () => sMissile(6.4, 0.25, { nose: 0.08, wings: 1.1, tailFins: 1.3, booster: 0.8 }),
+  M_DF21:  () => sMissile(10.7, 0.7, { nose: 0.16, steps: [0.42] }),
+  M_DF21D: () => sMissile(10.7, 0.7, { nose: 0.18, steps: [0.25, 0.42], noseFins: 0.6 }),
+  M_DF26:  () => sMissile(14, 0.7, { nose: 0.13, steps: [0.22, 0.5] }),
+};
+const _solidCache = {};
+/* ── Launcher models: each missile on its own distinctive vehicle ── */
+function fMap(F, fn) { return F.map(f => ({ p: f.p.map(fn), t: f.t })); }
+function fMove(F, dx, dy, dz) { return fMap(F, ([x, y, z]) => [x + dx, y + dy, z + dz]); }
+function fRotZ(F, a, px, py) { // pitch the nose up about (px, py)
+  const c = Math.cos(a), s = Math.sin(a);
+  return fMap(F, ([x, y, z]) => [px + (x - px) * c - (y - py) * s, py + (x - px) * s + (y - py) * c, z]);
+}
+function sCyl(x0, x1, yc, zc, r, n, segs, tone) {
+  const ring = x => { const p = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2; p.push([x, yc + Math.sin(t) * r, zc + Math.cos(t) * r]); } return p; };
+  const rings = []; for (let k = 0; k <= segs; k++) rings.push(ring(x0 + (x1 - x0) * k / segs));
+  return sRings(rings, tone, true, true);
+}
+// Generic truck: sloped cab at the front, segmented chassis, wheels at the given axle positions
+function sTruck(o) {
+  const w = o.w || 1.35, front = o.front, cabL = o.cabL || 2.6, cabH = o.cabH || 3.0, rear = o.rear, wr = o.wr || 0.6;
+  let F = [];
+  if (o.splitCab) { // two small cabs either side of the missile nose (WS2400 / WS2500 style)
+    [-1, 1].forEach(sd => F = F.concat(sFacesFromQuad([
+      [front, 0.9, sd * w], [front, 0.9, sd * (w - 0.95)], [front - 0.3, cabH, sd * (w - 0.95)], [front - 0.3, cabH, sd * w],
+      [front - cabL, 0.9, sd * w], [front - cabL, 0.9, sd * (w - 0.95)], [front - cabL, cabH, sd * (w - 0.95)], [front - cabL, cabH, sd * w]], 1)));
+  } else {
+    F = F.concat(sFacesFromQuad([[front,0.9,-w],[front,0.9,w],[front - 0.5,cabH,w - 0.1],[front - 0.5,cabH,-w + 0.1],
+                                 [front - cabL,0.9,-w],[front - cabL,0.9,w],[front - cabL,cabH + 0.15,w],[front - cabL,cabH + 0.15,-w]], 1));
+    F.push({ p: [[front - 0.22, 1.9, -w + 0.1], [front - 0.22, 1.9, w - 0.1], [front - 0.47, cabH - 0.1, w - 0.15], [front - 0.47, cabH - 0.1, -w + 0.15]], t: 0.35 });
+  }
+  F = F.concat(sBoxSeg(front - (o.splitCab ? 0 : cabL), rear, 0.85, 1.3, -w + 0.05, w - 0.05, 0.75, 8));
+  o.axles.forEach(x => { F = F.concat(sWheel(x, w, wr, 0.4, 0.32), sWheel(x, -w, wr, 0.4, 0.32)); });
+  return F;
+}
+function sExposedMissile(L, r, opts, x0, y) { // missile lying on the launch rail, nose at x0
+  return fMove(sMissile(L, r, opts), x0 - L / 2, y, 0);
+}
+
+const TEL_MODELS = {
+  // DF-11A — 8x8 WS2400, missile nose sits between two small cabs
+  M_DF11: () => [].concat(
+    sTruck({ front: 5.8, rear: -5.6, cabL: 2.3, cabH: 2.6, splitCab: true, axles: [4.6, 3.2, -2.4, -3.8] }),
+    sBoxSeg(4.0, -5.4, 1.3, 1.5, -0.6, 0.6, 0.85, 6),
+    sExposedMissile(8.5, 0.44, { nose: 0.16, tailFins: 1.4 }, 5.9, 2.0)),
+  // DF-15B — 8x8 conventional cab, finned missile with steerable warhead on an open rail
+  M_DF15: () => [].concat(
+    sTruck({ front: 6.0, rear: -6.0, cabL: 2.6, cabH: 3.0, axles: [4.8, 3.4, -2.6, -4.2] }),
+    sBoxSeg(3.2, -5.8, 1.3, 1.6, -0.75, 0.75, 0.85, 6),
+    sExposedMissile(9.1, 0.5, { nose: 0.2, steps: [0.32], noseFins: 0.8, tailFins: 0.9 }, 3.2, 2.15)),
+  // DF-16 — 10x10 WS2500 with split cabs, large finless two-stage missile
+  M_DF16: () => [].concat(
+    sTruck({ front: 6.8, rear: -6.6, cabL: 2.6, cabH: 2.8, w: 1.45, splitCab: true, axles: [5.5, 4.1, -1.6, -3.4, -5.2] }),
+    sBoxSeg(4.8, -6.4, 1.3, 1.55, -0.7, 0.7, 0.85, 6),
+    sExposedMissile(10.5, 0.6, { nose: 0.18, steps: [0.3, 0.55] }, 7.0, 2.2)),
+  // CJ-10 — 8x8 truck with three launch tubes side by side
+  M_CJ10: () => [].concat(
+    sTruck({ front: 5.8, rear: -5.8, cabL: 2.6, cabH: 3.0, axles: [4.6, 3.2, -2.4, -4.0] }),
+    sBoxSeg(3.0, -5.8, 1.3, 1.5, -1.3, 1.3, 0.85, 6),
+    sCyl(3.0, -6.0, 2.1, -0.85, 0.42, 10, 8, 1), sCyl(3.0, -6.0, 2.1, 0, 0.42, 10, 8, 1), sCyl(3.0, -6.0, 2.1, 0.85, 0.42, 10, 8, 1)),
+  M_CJ100: sTEL_CJ100,
+  // DF-21C — tractor pulling a semi-trailer with one large launch canister
+  M_DF21: () => [].concat(
+    sTruck({ front: 8.2, rear: 3.6, cabL: 2.4, cabH: 3.0, axles: [7.1, 4.4] }),
+    sBoxSeg(4.6, -8.2, 1.0, 1.45, -1.25, 1.25, 0.75, 10),
+    [-4.6, -6.0, -7.4].reduce((F, x) => F.concat(sWheel(x, 1.3, 0.55, 0.4, 0.32), sWheel(x, -1.3, 0.55, 0.4, 0.32)), []),
+    sCyl(4.4, -8.6, 2.3, 0, 0.85, 14, 10, 1)),
+  // DF-21D — integrated 10x10 launcher, canister partly raised
+  M_DF21D: () => [].concat(
+    sTruck({ front: 7.0, rear: -6.8, cabL: 2.8, cabH: 3.1, axles: [5.7, 4.3, -2.2, -3.8, -5.4] }),
+    sBoxSeg(4.0, -6.6, 1.3, 1.55, -1.3, 1.3, 0.85, 8),
+    fRotZ(sCyl(4.0, -7.6, 2.35, 0, 0.85, 14, 10, 1), 0.2, -6.8, 1.9)),
+  // DF-26 — very long 12x12 launcher, big canister with a hinged nose cover
+  M_DF26: () => [].concat(
+    sTruck({ front: 8.6, rear: -8.6, cabL: 3.0, cabH: 3.2, w: 1.5, axles: [7.2, 5.8, 4.4, -3.8, -5.6, -7.4] }),
+    sBoxSeg(5.4, -8.4, 1.3, 1.6, -1.4, 1.4, 0.85, 10),
+    sCyl(5.4, -9.4, 2.55, 0, 0.95, 16, 12, 1),
+    sBox(5.6, 5.0, 1.7, 3.5, -1.0, 1.0, 0.8)),
+};
+Object.assign(SOLID_MODELS, TEL_MODELS);
+
+
+function drawSolid(g, faces, proj) {
+  // light from upper-left-front in view space
+  const L = [-0.35, 0.6, -0.72], ll = Math.hypot(...L); L[0] /= ll; L[1] /= ll; L[2] /= ll;
+  const drawn = faces.map(f => {
+    const P = f.p.map(proj);
+    const a = P[0], b = P[1], c = P[2];
+    // normal from projected-space vectors (x,y screen; z depth)
+    const ux = b[3] - a[3], uy = b[4] - a[4], uz = b[5] - a[5];
+    const vx = c[3] - a[3], vy = c[4] - a[4], vz = c[5] - a[5];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    const lit = Math.abs((nx * L[0] + ny * L[1] + nz * L[2]) / nl);
+    return { P, z: P.reduce((s, p) => s + p[2], 0) / P.length, lit, t: f.t };
+  }).sort((p, q) => q.z - p.z);
+  g.lineJoin = 'round';
+  drawn.forEach(d => {
+    const v = Math.min(245, Math.round((60 + 175 * d.lit) * d.t + 18));
+    g.fillStyle = `rgb(${v},${v},${Math.min(255, v + 6)})`;
+    g.strokeStyle = `rgba(0,0,0,0.16)`;
+    g.lineWidth = 0.6;
+    g.beginPath();
+    d.P.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py));
+    g.closePath(); g.fill(); g.stroke();
+  });
+}
+
+/* ── HVT: Beijing air defenses — layered SAM coverage ── */
+const SAMSystems = [
+  { key: 'HQ19', name: 'HQ-19', role: 'Ballistic missile defense', km: 600, color: '#e8c02f', model: null,
+    rows: [['Coverage shown', '~600 km (est.)'], ['Targets', 'Incoming ballistic missiles, high altitude'], ['Basis', 'Developed from the HQ-9 family'], ['Status', 'Displayed publicly 2024']],
+    note: 'Upper layer — meant to stop ballistic missiles, not aircraft. Range is an estimate; little is public.' },
+  { key: 'S400', name: 'S-400', role: 'Long-range air defense (Russian-built)', km: 400, color: '#e83a3a', model: '1a109bdd906149249dce0a18cdfbe708', credit: 'S-400 Triumf SAM system (Sketchfab)',
+    rows: [['Coverage shown', 'Up to 400 km'], ['Targets', 'Aircraft, AWACS, tankers, cruise missiles'], ['Origin', 'Bought from Russia, delivered 2018'], ['Note', 'China\u2019s missiles may reach ~250 km']],
+    note: 'Pushes the threat to large support aircraft — tankers and AWACS — far out from Beijing.' },
+  { key: 'HQ9B', name: 'HQ-9B', role: 'Long-range air defense', km: 260, color: '#e87c2f', model: '246c635701c0421ca02e67202a6494e9', credit: 'Chinese HQ-9 by 42manako (CC BY)',
+    rows: [['Coverage', '~260 km'], ['Targets', 'Aircraft, cruise and short-range ballistic missiles'], ['Launcher', '8-wheel truck, 4 canisters'], ['Basis', 'Chinese development of S-300 concept']],
+    note: 'Backbone of China\u2019s long-range air defense. Many batteries ring the capital.' },
+  { key: 'HQ22', name: 'HQ-22', role: 'Medium-range air defense', km: 170, color: '#a86cff', model: null,
+    rows: [['Coverage', '~170 km'], ['Targets', 'Aircraft, cruise missiles, drones'], ['Speed', 'Mach 6'], ['Role', 'Fills gaps between HQ-9 batteries']],
+    note: 'Cheaper, more numerous middle layer.' },
+  { key: 'HQ17', name: 'HQ-17', role: 'Short-range point defense', km: 15, color: '#2fe8a0', model: '50e0f40db03444178598e336ae675fad', credit: 'Chinese HQ-17 by 42manako',
+    rows: [['Coverage', '~15 km'], ['Targets', 'Cruise missiles, guided bombs, drones'], ['Vehicle', 'Tracked, radar and missiles on one vehicle'], ['Basis', 'Licensed Russian Tor-M1']],
+    note: 'Last layer — guards the facility itself against anything that gets through.' },
+];
+const SAM_CENTER = [39.9, 116.4]; // Beijing
+
+function openSAMFeed(key) {
+  const s = SAMSystems.find(x => x.key === key);
+  if (!s) return;
+  openFeed({ title: s.name + ' — ' + s.role.toUpperCase(), tgt: s.name, model: s.model, credit: s.credit, noModel: !s.model,
+             rows: [['Defending', 'Beijing region', s.color], ...s.rows], note: s.note });
+}
+
+function renderHVTAssets() {
+  const item = intelItems.find(x => x.id === 5);
+  const info = item.rpSub.split(' · ').map(a => `
+    <div class="prop-row"><div class="prop-key" style="color:var(--warn);font-size:9px;">◈</div><div class="prop-val" style="font-size:9px;">${a}</div></div>`).join('');
+  return info + `<div style="font-size:8px;color:var(--text-lo);margin:8px 0 6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:4px;">
+      AIR DEFENSES — BEIJING · click a system for its feed</div>` +
+    SAMSystems.map(s => `
+    <div class="pla-branch-row" onclick="openSAMFeed('${s.key}')"
+         style="cursor:pointer;border-left:2px solid ${s.color};padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:${s.color};">${s.name}</span>
+        <span style="font-size:8px;color:var(--text-lo);margin-left:6px;flex:1;">${s.role}</span>
+        <span style="font-size:8px;color:var(--text-hi);margin-right:6px;">${s.km} km</span>
+        <span style="font-size:8px;color:var(--text-lo);">◉</span>
+      </div>
+    </div>`).join('');
+}
+
+// Geodesic range rings around the defended area (drawn when the HVT intel is open)
+function drawSAMRings(cx, cy, R) {
+  const [lat0, lon0] = SAM_CENTER.map(v => v * Math.PI / 180);
+  const ringPts = km => {
+    const d = km / 6371, pts = [];
+    for (let b = 0; b <= 360; b += 4) {
+      const br = b * Math.PI / 180;
+      const lat = Math.asin(Math.sin(lat0) * Math.cos(d) + Math.cos(lat0) * Math.sin(d) * Math.cos(br));
+      const lon = lon0 + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(lat0), Math.cos(d) - Math.sin(lat0) * Math.sin(lat));
+      pts.push(project(lat * 180 / Math.PI, lon * 180 / Math.PI, cx, cy, R));
+    }
+    return pts;
+  };
+  const rings = [...SAMSystems].filter(s => s.km >= 50).sort((a, b) => b.km - a.km);
+  ctx.save();
+  rings.forEach(s => {
+    const pts = ringPts(s.km);
+    if (pts.every(p => p.vis < 0)) return;
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fillStyle = s.color; ctx.globalAlpha = 0.10; ctx.fill();
+    ctx.strokeStyle = s.color; ctx.globalAlpha = 0.8; ctx.lineWidth = 1.4; ctx.stroke();
+    // label at the upper-left of the ring, like a range chart
+    const lp = pts[Math.round(({ HQ19: 330, S400: 305, HQ9B: 282, HQ22: 258 }[s.key] || 315) / 4)];
+    const text = s.km + ' km', sub = s.name;
+    ctx.globalAlpha = 1;
+    ctx.font = '700 10px JetBrains Mono, monospace';
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(10,5,5,0.85)'; ctx.fillRect(lp.x - tw - 8, lp.y - 13, tw + 6, 14);
+    ctx.fillStyle = s.color; ctx.fillRect(lp.x - tw - 8, lp.y - 13, 2, 14);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(text, lp.x - tw - 4, lp.y - 2);
+    ctx.font = '600 9px Inter, sans-serif'; ctx.fillStyle = s.color;
+    ctx.fillText(sub, lp.x - ctx.measureText(sub).width - 4, lp.y + 10);
+  });
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════════════
+   INTEL 6 — TAIWAN INVASION: air order of battle
+   Counts are deliberately unknown here — they are in Cyber's SIG-004.
+══════════════════════════════════════════════════════════ */
+const InvasionAircraft = {
+  J10:   { name: 'J-10', role: 'Multirole fighter', color: '#e8c02f', model: '3a1a1863e9ba44e88d35da0d5f23caeb', credit: 'Chengdu J10 "Vigorous Dragon" by andertan (CC BY)', bases: 'Zhangzhou AB',
+           specs: [['Crew', '1'], ['Length / span', '16.9 m / 9.8 m'], ['Engine', '1 × WS-10B turbofan'], ['Max speed', 'Mach 1.8'], ['Weapons', '11 hardpoints — PL-15 / PL-10 air-to-air, precision bombs']],
+           note: 'Most numerous fighter — air superiority over the Strait.' },
+  J16:   { ...PLAAFAircraft.J16, name: 'J-11 / J-16', bases: 'Longtian AB · Shantou AB', note: 'Heavy fighters — escort, strike coastal defenses and suppress radars.' },
+  J20:   { ...PLAAFAircraft.J20, bases: 'Wuyishan AB', note: 'Stealth fighters screening the east side of the island.' },
+  H6:    { ...PLAAFAircraft.H6K, name: 'H-6', bases: 'Anqing AB', note: 'Standoff cruise missile strikes on Taiwan\u2019s air bases and command sites.' },
+  KJ500: { ...PLAAFAircraft.KJ500, bases: 'Luqiao AB', note: 'Air picture and fighter control over the Strait.' },
+  KJ2000:{ name: 'KJ-2000', role: 'Airborne early warning and control (heavy)', color: '#a86cff', model: 'b0eb176b53554f16b27994b7289ab9e2', credit: 'KJ-2000 AWACS by SB-129', bases: 'Wuhu AB',
+           specs: [['Crew', '~15 (est.)'], ['Length / span', '46.6 m / 50.5 m'], ['Engines', '4 × turbofan (Il-76 airframe)'], ['Radar', 'Fixed dome, three AESA arrays'], ['Weapons', 'None']],
+           note: 'Senior air battle manager — coordinates the whole air operation.' },
+  Y8Y9:  { name: 'Y-8 / Y-9', role: 'Special mission aircraft and airlift', color: '#7a9bbf', model: '97d6dd7a2941487fb7e58fba7a59f1a9', credit: 'Shaanxi KJ-200 by timonfreud (Y-8 variant)', bases: 'Huian AB',
+           specs: [['Engines', '4 × WJ-6 turboprop'], ['Length / span', '~36 m / ~38 m'], ['Roles', 'Electronic warfare, signals intelligence, airlift'], ['Weapons', 'None']],
+           note: 'Jamming, eavesdropping and medium airlift in support of the landing.' },
+  Y20:   { name: 'Y-20', role: 'Strategic airlifter / aerial tanker', color: '#2fe8a0', model: '40ce0195eb07494f83304574aafbb3bc', credit: 'Xi\u2019an Y20 "Kunpeng" by andertan (CC BY)', bases: 'Nanchang AB',
+           specs: [['Engines', '4 × turbofan'], ['Length / span', '47 m / 45 m'], ['Payload', '~66 t'], ['Tanker', 'Y-20U refuels fighters in flight']],
+           note: 'Moves airborne troops and heavy equipment; tanker version extends fighter time over the Strait.' },
+  IL76:  { name: 'IL-76', role: 'Airlifter (Russian-built)', color: '#2f7fe8', model: '08629ef462734b8ba82208859c58ffb9', credit: 'IL-76 by zizian', bases: 'Nanchang AB',
+           specs: [['Engines', '4 × D-30KP turbofan'], ['Length / span', '46.6 m / 50.5 m'], ['Payload', '~40–48 t'], ['Role', 'Troops and vehicles']],
+           note: 'Older heavy airlifter supporting the airborne assault.' },
+};
+
+const InvasionSquadrons = [
+  { ac: 'J10',    trk: '6011', from: [24.51, 117.66], to: [24.1, 120.6], alt: 'FL300', spd: '520KT', ships: 3, off: 0.00, tag: [16, -40] },
+  { ac: 'J16',    trk: '6020', from: [25.67, 119.55], to: [25.3, 121.1], alt: 'FL280', spd: '510KT', ships: 3, off: 0.12, tag: [18, -36] },
+  { ac: 'J16',    trk: '6024', from: [23.40, 116.70], to: [22.9, 120.4], alt: 'FL260', spd: '500KT', ships: 3, off: 0.30, tag: [18, 40] },
+  { ac: 'J20',    trk: '6031', from: [27.70, 118.00], to: [25.8, 121.8], alt: 'FL420', spd: '540KT', ships: 3, off: 0.45, tag: [20, -40] },
+  { ac: 'H6',     trk: '6040', from: [30.58, 117.05], to: [26.2, 120.2], alt: 'FL310', spd: '450KT', ships: 2, off: 0.22, tag: [-96, -10] },
+  { ac: 'KJ500',  trk: '6050', from: [28.56, 121.43], to: [26.4, 120.6], alt: 'FL300', spd: '300KT', ships: 1, off: 0.60, tag: [20, -30] },
+  { ac: 'KJ2000', trk: '6052', from: [31.39, 118.41], to: [27.0, 119.4], alt: 'FL330', spd: '320KT', ships: 1, off: 0.70, tag: [-98, 10] },
+  { ac: 'Y8Y9',   trk: '6060', from: [25.03, 118.80], to: [24.0, 119.8], alt: 'FL240', spd: '280KT', ships: 2, off: 0.80, tag: [-96, 34] },
+  { ac: 'Y20',    trk: '6070', from: [28.86, 115.90], to: [24.8, 119.0], alt: 'FL280', spd: '400KT', ships: 2, off: 0.35, tag: [-96, -30] },
+  { ac: 'IL76',   trk: '6075', from: [28.86, 115.90], to: [25.3, 118.6], alt: 'FL270', spd: '390KT', ships: 2, off: 0.88, tag: [-96, 30] },
+];
+
+function openInvasionFeed(key) {
+  const a = InvasionAircraft[key];
+  if (!a) return;
+  openFeed({
+    title: a.name + ' — ' + a.role.toUpperCase(), tgt: a.name, model: a.model, credit: a.credit, noModel: !a.model,
+    rows: [['In operation', 'UNKNOWN — pending SIGINT decrypt', 'var(--danger)'], ['Launched from', a.bases], ...a.specs],
+    note: a.note,
+  });
+}
+
+function renderInvasionAssets() {
+  return `<div style="font-size:8px;color:var(--text-lo);margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:4px;">
+      PLAAF — AIR ORDER OF BATTLE · numbers UNKNOWN · click an aircraft for its feed</div>` +
+    Object.entries(InvasionAircraft).map(([key, a]) => `
+    <div class="pla-branch-row" onclick="openInvasionFeed('${key}')"
+         style="cursor:pointer;border-left:2px solid ${a.color};padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:${a.color};">${a.name}</span>
+        <span style="font-size:8px;color:var(--text-lo);margin-left:6px;flex:1;">${a.role}</span>
+        <span style="font-size:8px;color:var(--danger);margin-right:6px;">×?</span>
+        <span style="font-size:8px;color:var(--text-lo);">◉</span>
+      </div>
+      <div style="font-size:8px;color:var(--text-lo);margin-top:1px;">${a.bases}</div>
+    </div>`).join('') +
+    `<div style="display:flex;justify-content:space-between;padding:5px 0 0 8px;font-size:8px;font-family:'JetBrains Mono',monospace;">
+       <span style="color:var(--text-mid);">TOTAL</span><span style="color:var(--danger);">UNKNOWN</span></div>`;
+}
+
+function renderPLAAFAssets() {
+  const total = Object.values(PLAAFAircraft).reduce((s, a) => s + a.count, 0);
+  return `<div style="font-size:8px;color:var(--text-lo);margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:4px;">
+      PLAAF — EASTERN THEATER · ${total} aircraft airborne · click an aircraft for its feed</div>` +
+    Object.entries(PLAAFAircraft).map(([key, a]) => `
+    <div class="pla-branch-row" onclick="openAircraftFeed('${key}')"
+         style="cursor:pointer;border-left:2px solid ${a.color};padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:${a.color};">${a.name}</span>
+        <span style="font-size:8px;color:var(--text-lo);margin-left:6px;flex:1;">${a.role}</span>
+        <span style="font-size:8px;color:var(--danger);margin-right:6px;">×${a.count}</span>
+        <span style="font-size:8px;color:var(--text-lo);">◉</span>
+      </div>
+      <div style="font-size:8px;color:var(--text-lo);margin-top:1px;">${a.bases}</div>
+    </div>`).join('');
+}
+
+/* ── PLA Branch Asset Data ──────────────────────────────────────────────── */
+const PLABranches = [
+  {
+    id: 'plagf',
+    short: 'PLAGF',
+    name: 'PLA Ground Force',
+    color: '#e87c2f',
+    summary: 'Land warfare — largest ground force component tasked with Taiwan amphibious assault',
+    assets: [
+      { label: 'Main Battle Tanks',    value: '~5,400 (Type 99A, Type 96B, ZTZ-15)' },
+      { label: 'Light Tanks',          value: '~750 (ZTQ-15 — optimized for amphibious/mountain)' },
+      { label: 'Infantry Fighting Veh',value: '~7,200 (ZBD-04A, ZBD-05 amphibious)' },
+      { label: 'Armored Personnel Car',value: '~4,300 (ZBL-09 wheeled, ZBD-05 amphibious)' },
+      { label: 'Artillery (towed/SPG)',value: '~4,100 pieces (PLZ-05, PLZ-07)' },
+      { label: 'Multiple Rocket Launch',value: '~1,700 (PHL-03, SR-5, PCH191 — 500km range)' },
+      { label: 'Attack Helicopters',   value: '~300 (Z-10, Z-19, Z-20 armed variants)' },
+      { label: 'Marine Corps Strength',value: '~35,000 — 7 combined-arms brigades' },
+      { label: 'Amphibious Lift',      value: 'Type 075 LHD (×3), Type 071 LPD (×8+), LCAC/AAV' },
+    ]
+  },
+  {
+    id: 'plan',
+    short: 'PLAN',
+    name: 'PLA Navy',
+    color: '#2f7fe8',
+    summary: 'World\u2019s largest navy by ship count — 370+ warships, blockade and sea control mission',
+    assets: [
+      { label: 'Total Battle Force',   value: '370+ ships/submarines (largest fleet by number)' },
+      { label: 'Aircraft Carriers',    value: '3 (CV-16, CV-17, CV-18)' },
+      { label: 'Destroyers',           value: '50+ (Type 052D, Type 055 Renhai — 112 VLS cells)' },
+      { label: 'Frigates',             value: '60+ (Type 054A, Type 054B)' },
+      { label: 'Corvettes',            value: '80+ (Type 056/056A)' },
+      { label: 'Attack Submarines',    value: '~56 (Type 039A/B/C AIP, Type 093/093B nuclear)' },
+      { label: 'Nuclear Ballistic Sub',value: '6 × Type 094 SSBN (JL-2/JL-3 SLBMs)' },
+      { label: 'Amphibious Warfare',   value: 'Type 075 LHD, Type 071 LPD — ~35,000 marine lift' },
+      { label: 'Anti-Ship Missiles',   value: 'YJ-18, YJ-12, YJ-21 (carrier-killer, 1,500km range)' },
+    ]
+  },
+  {
+    id: 'plaaf',
+    short: 'PLAAF',
+    name: 'PLA Air Force',
+    color: '#2fe8a0',
+    summary: 'Rapidly modernizing — 58% advanced fighters in 2024 vs 4% in 2004; air superiority mission',
+    assets: [
+      { label: 'Total Aircraft',       value: '~3,000 (including 1,900+ combat capable)' },
+      { label: 'J-20A Stealth Fighter',value: '~200+ — only operational stealth fighter in Asia-Pacific' },
+      { label: 'J-16 Multirole',       value: '~350+ — PLAAF primary strike/air superiority platform' },
+      { label: 'J-10C Fighter',        value: '~300+ — agile 4.5-gen, AESA radar, PL-15 BVR missile' },
+      { label: 'H-6K/N Bomber',        value: '~230 — CJ-10/20 ALCMs, 1,500–2,000km strike range' },
+      { label: 'Y-20 Strategic Lift',  value: '60+ — 66-ton payload, enables global airlift' },
+      { label: 'KJ-500 AWACS',         value: 'Multiple — active AESA, covers 400km radius' },
+      { label: 'Airborne Corps',        value: '40,000+ paratroopers — air assault on Taiwan viable' },
+      { label: 'Air Defense',          value: 'HQ-9B/22 (400km), S-400 (Triumf) — integrated IADS' },
+    ]
+  },
+  {
+    id: 'plarf',
+    short: 'PLARF',
+    name: 'PLA Rocket Force',
+    color: '#e83a3a',
+    summary: 'Conventional and nuclear missile force — 3,100+ ballistic missiles, primary strike arm for Taiwan ops',
+    assets: [
+      { label: 'SRBM (< 1,000 km)',    value: '~900 missiles — DF-11, DF-15B, DF-16 — targets Taiwan, Japan bases' },
+      { label: 'MRBM (1,000-3,000 km)',value: '~1,300 missiles — DF-21D (carrier-killer), DF-17 hypersonic HGV' },
+      { label: 'IRBM (up to 4,000 km)',value: '~500 missiles — DF-26 "Guam-killer," dual nuclear/conventional' },
+      { label: 'ICBM (11,000+ km)',    value: '~400 missiles — DF-5B (silo), DF-31AG, DF-41 (10 MIRV warheads)' },
+      { label: 'GLCM',                 value: '~400 missiles — CJ-10 (1,500km), CJ-100/DF-100 (4,000km supersonic)' },
+      { label: 'DF-17 Hypersonic',     value: 'Mach 5+, 1,800–2,500km, HGV maneuver defeats Aegis intercept' },
+      { label: 'DF-26 (IRBM)',         value: '250+ launchers, 500 missiles — anti-ship and land-attack capable' },
+      { label: 'Total Brigades',       value: '~45 missile brigades — geographically dispersed' },
+      { label: 'Personnel',            value: '120,000+ — China\u2019s dedicated strategic strike service' },
+    ]
+  },
+  {
+    id: 'pla-asf',
+    short: 'PLA ASF',
+    name: 'Aerospace Force',
+    color: '#a86cff',
+    summary: 'Established Apr 2024 — military space operations, counterspace, satellite C2/ISR',
+    assets: [
+      { label: 'Established',          value: '19 April 2024 — successor to PLASSF space mission' },
+      { label: 'Satellites (total)',   value: '~700+ in orbit — 3rd largest constellation' },
+      { label: 'ISR Satellites',       value: 'Yaogan series — electro-optical and SAR imagery' },
+      { label: 'SATCOM',               value: 'Shijian, Tianlian — military comms relay constellation' },
+      { label: 'Counterspace',         value: 'ASAT (DN-3), co-orbital RPSO, directed energy — assessed' },
+      { label: 'Space Launch',         value: 'Long March 2/3/5/7 — multiple satellite launch vehicles' },
+      { label: 'GPS Equivalent',       value: 'BeiDou-3 (BDS-3) — 35 satellites, global coverage, PLA-dedicated' },
+      { label: 'Mission',              value: 'Space-based C2, targeting, SIGINT, BDA for all PLA services' },
+    ]
+  },
+];
+
+function renderPLABranches() {
+  return PLABranches.map(b => `
+    <div class="pla-branch-row" id="branch-${b.id}" onclick="toggleBranch('${b.id}')"
+         style="cursor:pointer;border-left:2px solid ${b.color};padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:${b.color};">${b.short}</span>
+        <span style="font-size:8px;color:var(--text-lo);margin-left:6px;flex:1;">${b.name}</span>
+        <span id="arrow-${b.id}" style="font-size:8px;color:var(--text-lo);">▶</span>
+      </div>
+      <div style="font-size:8px;color:var(--text-lo);margin-top:2px;">${b.summary}</div>
+    </div>
+    <div id="detail-${b.id}" style="display:none;background:rgba(0,0,0,0.35);padding:4px 6px;margin:-3px 0 3px 8px;border-left:1px solid ${b.color};">
+      ${b.assets.map(a => `
+        <div style="display:flex;gap:4px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+          <div style="font-size:8px;color:var(--text-lo);min-width:90px;flex-shrink:0;">${a.label}</div>
+          <div style="font-size:8px;color:var(--text-mid);">${a.value}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function toggleBranch(id) {
+  var detail = document.getElementById('detail-' + id);
+  var arrow  = document.getElementById('arrow-' + id);
+  if (!detail) return;
+  var open = detail.style.display !== 'none';
+  detail.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.textContent = open ? '▶' : '▼';
+}
+
+function openIntelDetail(intelId) {
+  // Update Adversary Assets panel
+  const assetsBlock = document.getElementById('adversaryAssetsBlock');
+  if (assetsBlock) {
+    if (intelId === 1) {
+      assetsBlock.innerHTML = renderPLABranches();
+    } else if (intelId === 2) {
+      // PLARF single-entry, clickable to reveal all bases
+      assetsBlock.innerHTML = `
+        <div class="pla-branch-row" id="plarf-bases-toggle" onclick="togglePLARFBases()"
+             style="cursor:pointer;border-left:2px solid #e83a3a;padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:#e83a3a;">PLARF</span>
+            <span style="font-size:8px;color:var(--text-lo);margin-left:6px;flex:1;">PLA Rocket Force</span>
+            <span id="plarf-bases-arrow" style="font-size:8px;color:var(--text-lo);">▶</span>
+          </div>
+          <div style="font-size:8px;color:var(--text-lo);margin-top:2px;">6 operational bases — 45 missile brigades — 3,100+ ballistic missiles</div>
+        </div>
+        <div id="plarf-bases-container" style="display:none;">
+          ${renderPLARFBases()}
+        </div>`;
+    } else if (intelId === 7) {
+      assetsBlock.innerHTML = renderPLAAFAssets();
+    } else if (intelId === 5) {
+      assetsBlock.innerHTML = renderHVTAssets();
+    } else if (intelId === 6) {
+      assetsBlock.innerHTML = renderInvasionAssets();
+    } else if (intelId === 3) {
+      const launchTotal = LaunchBases.reduce((a, l) => a + l.salvos.reduce((x, s) => x + s.count, 0), 0);
+      assetsBlock.innerHTML = `
+        <div class="pla-branch-row" id="launch-bases-toggle" onclick="toggleLaunchBases()"
+             style="cursor:pointer;border-left:2px solid #e83a3a;padding:4px 0 4px 6px;margin:3px 0;background:rgba(0,0,0,0.2);">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace;color:#e83a3a;">PLARF</span>
+            <span style="font-size:8px;color:var(--text-lo);margin-left:6px;flex:1;">Launches confirmed — target: UNKNOWN</span>
+            <span id="launch-bases-arrow" style="font-size:8px;color:var(--text-lo);">▶</span>
+          </div>
+          <div style="font-size:8px;color:var(--text-lo);margin-top:2px;">2 launching bases — ${launchTotal.toLocaleString('en-US')} ballistic + cruise missiles fired</div>
+        </div>
+        <div id="launch-bases-container" style="display:none;">
+          ${renderLaunchBases()}
+        </div>`;
+    } else {
+      const item = intelItems.find(x => x.id === intelId);
+      if (item && item.rpSub) {
+        const assets = item.rpSub.split(' · ');
+        assetsBlock.innerHTML = assets.map(a =>
+          `<div class="prop-row">
+            <div class="prop-key" style="color:var(--warn);font-size:9px;">◈</div>
+            <div class="prop-val" style="font-size:9px;">${a}</div>
+          </div>`
+        ).join('');
+      }
+    }
+  }
+  const detail  = intelDetails[intelId];
+  const modal   = document.getElementById('intelModal');
+  const overlay = document.getElementById('intelModalOverlay');
+  const content = document.getElementById('intelModalContent');
+  if (!detail || !modal) return;
+
+  // Filter globe to only show this intel's nodes/arcs
+  activeIntelFilter = intelId;
+
+  // Fly globe to the relevant area
+  if (detail.globeFocus) {
+    globeFocusTgt = { ...detail.globeFocus };
+  }
+
+  const sectionsHTML = detail.sections
+    .map((s, idx) => renderSection(s, idx === detail.sections.length - 1))
+    .join('');
+
+  content.innerHTML = `
+    <div class="im-header">
+      <div class="im-header-text">
+        <div class="im-title">INTEL — ${detail.name}</div>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <span class="tag ${detail.tagClass}">${detail.priority}</span>
+          <span style="font-size:9px;color:var(--danger);font-family:'JetBrains Mono',monospace;">${detail.classification}</span>
+        </div>
+      </div>
+      <div class="im-close" onclick="closeIntelDetail()">✕</div>
+    </div>
+    ${sectionsHTML}`;
+
+  modal.style.display   = 'block';
+  overlay.style.display = 'block';
+}
+
+function closeIntelDetail() {
+  closeAircraftFeed();
+  document.getElementById('intelModal').style.display        = 'none';
+  document.getElementById('intelModalOverlay').style.display = 'none';
+  activeIntelFilter = null;
+  // Deselect all cards
+  const container = document.getElementById('intelCardList');
+  if (container) container.querySelectorAll('.case-card').forEach(c => c.classList.remove('selected'));
+  // Clear the Adversary Assets sidebar along with the globe overlays
+  resetAdversaryAssets();
+}
+
+// Adversary Assets panel back to its empty default (populated by openIntelDetail)
+function resetAdversaryAssets() {
+  const assetsBlock = document.getElementById('adversaryAssetsBlock');
+  if (assetsBlock) {
+    assetsBlock.innerHTML =
+      '<div class="prop-row" style="opacity:0.45;">' +
+      '<div class="prop-key" style="font-size:9px;">—</div>' +
+      '<div class="prop-val" style="font-size:9px;color:var(--text-lo);">Select intel to populate</div>' +
+      '</div>';
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeIntelDetail(); });
+document.getElementById('intelModalOverlay').addEventListener('click', closeIntelDetail);
+
+// Direct Cyber localStorage read — bypasses all intermediate state
+function getCyberReleaseTimes() {
+  try {
+    var s = localStorage.getItem('JTF_CYBER_TERMINAL_STATE_LITE_v1');
+    return s ? JSON.parse(s) : null;
+  } catch(e) { return null; }
+}
+
+function renderIntelCards() {
+  var container = document.getElementById('intelCardList');
+  if (!container) return;
+
+  var cyber = getCyberReleaseTimes();
+  var now = Date.now();
+  var html = '';
+  var lastReleasedId = null;
+
+  // First pass: determine released state for each item
+  var releaseState = [];
+  for (var i = 0; i < intelItems.length; i++) {
+    var item = intelItems[i];
+    // When Cyber's clock is live, trust ONLY the live clock — never the stale
+    // fire times or alert history saved on this machine from a previous run.
+    // That history is used only when there is no live Cyber (offline replay).
+    var cyberLive = !!(cyber && cyber.sig001ReleaseTime);
+    var fireTime, released;
+    if (cyberLive) {
+      fireTime = itemFireTime(item, cyber);
+      released = !!(fireTime && now >= fireTime);
+    } else {
+      fireTime = intelState.fireTimes[item.id] || null;
+      released = !!(fireTime && now >= fireTime) || intelState.alertShown.includes(item.id);
+    }
+    if (released) lastReleasedId = item.id;
+    // Keep intelFireTimes in sync
+    if (fireTime) intelFireTimes[item.id] = fireTime;
+    releaseState.push({ item: item, fireTime: fireTime, released: released });
+  }
+
+  // Second pass: build HTML
+  for (var j = 0; j < releaseState.length; j++) {
+    var rs = releaseState[j];
+    if (rs.released) {
+      var sel = rs.item.id === lastReleasedId ? ' selected' : '';
+      html += '<div class="case-card' + sel + '" data-intel-id="' + rs.item.id + '">' +
+        '<div class="case-card-title">' + rs.item.name + '</div>' +
+        '<div class="case-card-sub">' +
+        '<span class="tag ' + rs.item.tagClass + '">' + rs.item.priority + '</span>' +
+        '<span>' + rs.item.sub + '</span></div>' +
+        '<div class="case-card-bar"><div class="case-card-bar-fill" style="width:100%;background:var(--ok);"></div></div>' +
+        '</div>';
+    } else {
+      // No countdown — players shouldn't know when the next intel lands
+      var eta  = rs.fireTime ? 'STATUS: Awaiting collection...' : 'ETA: Awaiting Cyber terminal...';
+      html += '<div class="intel-card-pending" id="intel-pending-' + rs.item.id + '">' +
+        '<div class="intel-card-pending-title"><span class="blink">◈</span>' +
+        ' <span>[ INCOMING INTEL — PENDING ]</span></div>' +
+        '<div class="intel-card-countdown">' + eta + '</div></div>';
+    }
+  }
+
+  container.innerHTML = html;
+
+  // Wire click handlers
+  var cards = container.querySelectorAll('.case-card[data-intel-id]');
+  for (var k = 0; k < cards.length; k++) {
+    (function(div) {
+      var id = parseInt(div.getAttribute('data-intel-id'), 10);
+      div.addEventListener('click', function() {
+        var all = container.querySelectorAll('.case-card');
+        for (var m = 0; m < all.length; m++) all[m].classList.remove('selected');
+        div.classList.add('selected');
+        if (typeof intelDetails !== 'undefined' && intelDetails[id]) openIntelDetail(id);
+      });
+    })(cards[k]);
+  }
+
+  // Keep the nav alert badge in sync with how many intel items are released.
+  var releasedCount = 0;
+  for (var q = 0; q < releaseState.length; q++) if (releaseState[q].released) releasedCount++;
+  var badge = document.getElementById('navAlerts');
+  if (badge) badge.textContent = releasedCount + (releasedCount === 1 ? ' ALERT' : ' ALERTS');
+
+  updateInterceptStatus(releaseState);
+}
+
+// Alert strip + intercept counters follow what has actually been released.
+// Counts every released Intel inject (incl. the sensor-only missile), same as the Intercepts stat.
+function updateInterceptStatus(releaseState) {
+  var received = 0, latest = null;
+  for (var i = 0; i < releaseState.length; i++) {
+    var rs = releaseState[i];
+    if (rs.released) { received++; latest = rs.item; }
+  }
+  // Count only — never show the total, so players can't tell how many are coming
+  var countText = received + (received === 1 ? ' intercept' : ' intercepts') + ' received';
+  var cnt = document.getElementById('interceptCount');
+  if (cnt) cnt.textContent = countText;
+  var stat = document.getElementById('interceptStat');
+  if (stat) stat.textContent = received;
+  var sbar = document.getElementById('statusIntercepts');
+  if (sbar) sbar.textContent = received;
+  var src = document.getElementById('interceptSource');
+  if (src) src.textContent = 'COMINT / ELINT (' + received + (received === 1 ? ' intercept)' : ' intercepts)');
+
+  var strip = document.querySelector('.alert-strip');
+  if (!strip) return;
+  var html;
+  if (!latest) {
+    html = '⚠ STANDBY: <span>Awaiting SIGINT — ' + countText + ' — Taiwan Strait posture: MONITORING</span>';
+  } else {
+    var posture = latest.id >= 6 ? 'CRITICAL' : latest.id >= 2 ? 'HIGH' : 'ELEVATED';
+    html = '⚠ PRIORITY ALERT: <span>' + latest.name.replace(/^INTEL — /, '') + ' — ' + countText +
+           ' — Taiwan Strait posture: ' + posture + '</span>';
+  }
+  if (strip.innerHTML !== html) strip.innerHTML = html;
+}
+
+/* ── Show popup notification ── */
+function showIntelAlert(item) {
+  // Reveal corresponding globe nodes
+  onIntelReleasedOnGlobe(item.id);
+  // Alert strip is kept current by updateInterceptStatus() on each render
+
+  // Popup
+  const existing = document.getElementById('intelAlertPopup');
+  if (existing) existing.remove();
+
+  const popup = document.createElement('div');
+  popup.id = 'intelAlertPopup';
+  popup.className = 'intel-alert-popup';
+  popup.innerHTML = `
+    <div class="intel-alert-popup-header">
+      <span class="blink">⚠</span>
+      <span>GOTHAM INTEL ALERT</span>
+      <span style="margin-left:auto; font-size:9px; color:var(--text-lo)">PRIORITY: ${item.priority}</span>
+    </div>
+    <div class="intel-alert-popup-title">${item.name}</div>
+    <div class="intel-alert-popup-sub">${item.sub}</div>
+    <div style="margin-top:6px; font-size:9px; color:var(--text-lo); font-family:'JetBrains Mono',monospace;">
+      ${item.noIntercept ? 'Sensor detection — no corresponding cyber intercept' : 'Corresponding intercept expected in ~60 seconds on cyber terminal'}
+    </div>`;
+  document.body.appendChild(popup);
+
+  // Auto-dismiss after 8 seconds
+  setTimeout(() => { if (popup.parentNode) popup.remove(); }, 8000);
+}
+
+/* ── Update right panel intel summary ── */
+function updateRightPanel(item) {
+  const keyEl = document.getElementById('rp-i' + item.id);
+  const subEl = document.getElementById('rp-s' + item.id);
+  if (keyEl) { keyEl.textContent = item.rpKey; keyEl.style.color = item.id % 2 === 0 ? 'var(--danger)' : 'var(--warn)'; }
+  if (subEl) { subEl.textContent = item.rpSub; }
+
+  const tlEl = document.getElementById('tl-' + item.id);
+  if (tlEl) {
+    const val = tlEl.querySelector('.prop-val');
+    if (val) { val.textContent = item.tlText; val.style.color = item.tlColor; }
+  }
+
+  // Update stat count
+  const statCells = document.querySelectorAll('.stat-cell');
+  if (statCells[0]) {
+    statCells[0].querySelector('.stat-value').textContent = intelItems.filter(i => isItemReleased(i.id)).length;
+  }
+}
+
+/* ── Check and fire timers ── */
+// Track the last seen restart signal so we detect changes via polling
+let _lastRestartSignal = localStorage.getItem('JTF_EXERCISE_RESTART_SIGNAL_LITE') || '';
+
+function checkIntelTimers() {
+  const now = Date.now();
+
+  // ── Poll for Cyber restart (runs every second — reliable fallback to storage event) ──
+  const currentSignal = localStorage.getItem('JTF_EXERCISE_RESTART_SIGNAL_LITE') || '';
+  if (currentSignal && currentSignal !== _lastRestartSignal) {
+    _lastRestartSignal = currentSignal;
+    resetIntelFromCyberRestart();
+    return; // resetIntelFromCyberRestart calls renderIntelCards — nothing else needed
+  }
+
+  // Re-sync every tick so Intel picks up Cyber's state as soon as it starts
+  syncWithCyber();
+  let didRelease = false;
+
+  intelItems.forEach(item => {
+    const fireTime = intelFireTimes[item.id];
+    if (fireTime && !intelState.alertShown.includes(item.id) && now >= fireTime) {
+      intelState.alertShown.push(item.id);
+      didRelease = true;
+      updateRightPanel(item);
+      // Only play the popup/flash if it JUST fired. On a late join (a machine
+      // opened mid-exercise) items that released a while ago appear silently
+      // instead of firing a burst of popups all at once.
+      if (now - fireTime < 15000) {
+        showIntelAlert(item);
+      } else {
+        onIntelReleasedOnGlobe(item.id); // still reveal globe nodes, no popup
+      }
+    }
+  });
+
+  if (didRelease) {
+    saveIntelState();
+    renderIntelCards();
+  } else {
+    // Refresh countdown displays on pending cards
+    intelItems.forEach(item => {
+      if (isItemReleased(item.id)) return;
+      const el = document.getElementById('intel-pending-' + item.id);
+      if (!el) return;
+      const ft2 = intelFireTimes[item.id];
+      const cd = el.querySelector('.intel-card-countdown');
+      if (cd) cd.textContent = ft2 ? 'STATUS: Awaiting collection...' : 'ETA: Awaiting Cyber terminal...';
+    });
+  }
+}
+
+/* ── Restore already-released items on load ── */
+// Restore right-panel and globe node state for any items already released
+intelItems.forEach(item => {
+  if (isItemReleased(item.id)) {
+    updateRightPanel(item);
+    nodes.forEach((n, i) => { if (n.requiredIntel === item.id) nodeRevealTime[i] = 1; });
+  }
+});
+
+/* ── Start up: render immediately, then sync with Cyber and re-render ── */
+// Use window.onload to guarantee DOM + all resources are ready
+window.addEventListener('load', function() {
+  renderIntelCards();
+  setTimeout(renderIntelCards, 500);
+  setTimeout(renderIntelCards, 1500);
+  setTimeout(renderIntelCards, 3000);
+  setInterval(function() {
+    // Check for restart signal
+    var sig = localStorage.getItem('JTF_EXERCISE_RESTART_SIGNAL_LITE') || '';
+    if (sig && sig !== _lastRestartSignal) {
+      _lastRestartSignal = sig;
+      localStorage.removeItem(GOTHAM_KEY);
+      location.reload();
+      return;
+    }
+    checkIntelTimers();
+    renderIntelCards();
+  }, 1000);
+});
+
+/* ── Reset shortcut (type "reset" in console) ── */
+window.resetGothamIntel = function() {
+  localStorage.removeItem(GOTHAM_KEY);
+  intelState = { alertShown: [], fireTimes: {} };
+  intelFireTimes = {};
+  _lastRestartSignal = '';
+  location.reload();
+};
+
+function resetIntelFromCyberRestart() {
+  intelState    = { alertShown: [], fireTimes: {} };
+  intelFireTimes = {};
+  _lastRestartSignal = localStorage.getItem('JTF_EXERCISE_RESTART_SIGNAL_LITE') || '';
+  saveIntelState();
+  syncWithCyber();
+
+  // Close modal + clear globe
+  closeIntelDetail();
+  activeIntelFilter = null;
+  globeFocusTgt     = null;
+
+  // Reset right-panel to PENDING
+  intelItems.forEach(item => {
+    const keyEl = document.getElementById('rp-i' + item.id);
+    const subEl = document.getElementById('rp-s' + item.id);
+    if (keyEl) { keyEl.textContent = 'PENDING'; keyEl.style.color = ''; }
+    if (subEl) { subEl.textContent = '—'; }
+    const tlEl = document.getElementById('tl-' + item.id);
+    if (tlEl) { const v = tlEl.querySelector('.prop-val'); if (v) { v.textContent = 'Pending…'; v.style.color = 'var(--text-lo)'; } }
+  });
+
+  // Reset stat count
+  const sc = document.querySelectorAll('.stat-cell');
+  if (sc[0]) { const sv = sc[0].querySelector('.stat-value'); if (sv) sv.textContent = '0'; }
+
+  // Clear the Adversary Assets panel back to its default — it is populated by
+  // openIntelDetail() and is NOT part of the intel-card re-render, so without
+  // this it would keep showing the previous run's assets after a restart.
+  resetAdversaryAssets();
+
+  renderIntelCards();
+
+  const strip = document.querySelector('.alert-strip');
+  if (strip) strip.innerHTML = '⚠ SYSTEM RESET: <span>Cyber terminal restarted — awaiting new release schedule.</span>';
+}
+
+// Storage event as backup (works when same-origin cross-tab events fire)
+window.addEventListener('storage', function(e) {
+  if (e.key === 'JTF_EXERCISE_RESTART_SIGNAL_LITE') {
+    _lastRestartSignal = e.newValue || '';
+    resetIntelFromCyberRestart();
+  }
+});
+
+/* ── Cyber → Intel messages (sent from Cyber with: ping INTEL "text") ── */
+(function () {
+  const SEEN_KEY = 'JTF_INTEL_MSG_SEEN_LITE';   // per-station: which messages this screen has read
+  const btn = document.getElementById('navMsgs');
+  if (!btn) return;
+  const msgs = () => (window.JTF_MSG ? window.JTF_MSG.list() : []);
+  let seen = new Set();
+  try { seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY)) || []); } catch (e) {}
+  let known = new Set(msgs().map(m => m.id));   // already here at load → no popup
+  let panel = null, toastEl = null, toastTimer = null;
+
+  const clock = t => new Date(t).toTimeString().slice(0, 8);
+  const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen])); } catch (e) {} };
+
+  function updateBadge() {
+    const n = msgs().filter(m => !seen.has(m.id)).length;
+    btn.textContent = n ? '✉ ' + n + ' NEW CYBER MSG' + (n === 1 ? '' : 'S') : '✉ CYBER MSGS';
+    btn.classList.toggle('unread', n > 0);
+  }
+
+  function markAllSeen() {
+    msgs().forEach(m => seen.add(m.id));
+    saveSeen();
+    updateBadge();
+  }
+
+  function renderPanel() {
+    if (!panel) return;
+    const list = panel.querySelector('.msg-list');
+    list.innerHTML = '';
+    const all = msgs().slice().reverse();   // newest first
+    if (!all.length) {
+      const e = document.createElement('div');
+      e.className = 'msg-empty';
+      e.textContent = 'No messages from Cyber yet.';
+      list.appendChild(e);
+      return;
+    }
+    all.forEach(m => {
+      const it = document.createElement('div');
+      it.className = 'msg-item' + (seen.has(m.id) ? '' : ' new');
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.textContent = clock(m.t) + '  ·  ' + (m.from || 'CYBER');
+      const txt = document.createElement('div');
+      txt.className = 'msg-text';
+      txt.textContent = m.text;
+      it.appendChild(meta); it.appendChild(txt);
+      list.appendChild(it);
+    });
+  }
+
+  function openPanel() {
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.className = 'msg-panel';
+      panel.innerHTML = '<div class="msg-panel-head"><span>✉ MESSAGES FROM CYBER</span>' +
+                        '<span class="msg-panel-close" title="Close">✕</span></div><div class="msg-list"></div>';
+      panel.querySelector('.msg-panel-close').addEventListener('click', closePanel);
+      document.body.appendChild(panel);
+    }
+    renderPanel();      // highlights unread first…
+    markAllSeen();      // …then counts them as read
+    hideToast();
+  }
+
+  function closePanel() { if (panel) { panel.remove(); panel = null; } }
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (toastEl) { toastEl.remove(); toastEl = null; }
+  }
+
+  function showToast(m) {
+    hideToast();
+    toastEl = document.createElement('div');
+    toastEl.className = 'msg-toast';
+    toastEl.innerHTML = '<div class="msg-toast-head"><span class="blink">✉</span><span>MESSAGE FROM CYBER</span>' +
+                        '<span style="margin-left:auto;color:var(--text-lo)"></span></div><div class="msg-text"></div>';
+    toastEl.querySelector('.msg-toast-head span:last-child').textContent = clock(m.t);
+    toastEl.querySelector('.msg-text').textContent = m.text;
+    toastEl.addEventListener('click', openPanel);
+    document.body.appendChild(toastEl);
+    toastTimer = setTimeout(hideToast, 12000);
+  }
+
+  window.addEventListener('jtf-messages', function () {
+    const all = msgs();
+    if (!all.length) {                       // exercise restarted — start clean
+      known = new Set(); seen = new Set(); saveSeen();
+    }
+    all.forEach(m => {
+      if (known.has(m.id)) return;
+      known.add(m.id);
+      if (Date.now() - m.t < 60000) showToast(m);   // late joiners don't get a burst of old popups
+    });
+    updateBadge();
+    if (panel) { renderPanel(); markAllSeen(); }
+  });
+
+  btn.addEventListener('click', () => (panel ? closePanel() : openPanel()));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+  updateBadge();
+})();
+
+/* ── LIVE CLOCK ── */
+function updateClock() {
+  const now = new Date();
+  const z = n => String(n).padStart(2,'0');
+  const str = `LIVE · ${now.getUTCDate()} ${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][now.getUTCMonth()]} ${now.getUTCFullYear()} · ${z(now.getUTCHours())}:${z(now.getUTCMinutes())}:${z(now.getUTCSeconds())}Z`;
+  document.querySelectorAll('.status-item').forEach(el => {
+    if (el.textContent.includes('LIVE')) {
+      el.innerHTML = '<div class="status-dot" style="background:var(--accent);width:5px;height:5px;border-radius:50%;display:inline-block;margin-right:4px;"></div>' + str;
+    }
+  });
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+
+</body>
+</html>
